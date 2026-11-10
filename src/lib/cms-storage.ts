@@ -415,10 +415,14 @@ export function readLocalCmsStore(): CanvasCmsStoreData {
   return cloneStore(bestStore);
 }
 
+let lastPersistedStoreJson = "";
+
 function persistStoreLocally(store: CanvasCmsStoreData): void {
   memoryStore = cloneStore(store);
   if (typeof window === "undefined") return;
   const serialized = JSON.stringify(store);
+  if (serialized === lastPersistedStoreJson) return;
+  lastPersistedStoreJson = serialized;
   try {
     window.localStorage.setItem(LOCAL_STORAGE_KEY, serialized);
   } catch {

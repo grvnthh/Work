@@ -25,99 +25,129 @@ interface ShowcaseItemCardProps {
   onToggleSound: (id: string) => void;
 }
 
-const ShowcaseItemCard = memo(function ShowcaseItemCard({
-  project,
-  isSoundOn,
-  onToggleSound,
-}: ShowcaseItemCardProps) {
-  const videoSrc = resolveProjectVideoUrl(project);
-  const isVideo = isProjectVideo(project);
-  const safeWidth = project.width > 0 ? project.width : isVideo ? 270 : 310;
-  const safeHeight = project.height > 0 ? project.height : isVideo ? 380 : 310;
+const ShowcaseItemCard = memo(
+  function ShowcaseItemCard({ project, isSoundOn, onToggleSound }: ShowcaseItemCardProps) {
+    const videoSrc = resolveProjectVideoUrl(project);
+    const isVideo = isProjectVideo(project);
+    const safeWidth = project.width > 0 ? project.width : isVideo ? 270 : 310;
+    const safeHeight = project.height > 0 ? project.height : isVideo ? 380 : 310;
 
-  return (
-    <article
-      style={{
-        contentVisibility: "auto",
-        containIntrinsicSize: `${safeWidth}px ${safeHeight}px`,
-      }}
-      onClick={isVideo ? () => onToggleSound(project.id) : undefined}
-      className={`group relative mb-6 break-inside-avoid overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 transition-colors duration-200 hover:border-white/25 ${
-        isVideo ? "cursor-pointer" : ""
-      }`}
-    >
-      <div
+    return (
+      <article
         style={{
-          aspectRatio: `${safeWidth} / ${safeHeight}`,
+          transform: "translateZ(0)",
+          backfaceVisibility: "hidden",
         }}
-        className="relative w-full overflow-hidden bg-neutral-950"
+        onClick={isVideo ? () => onToggleSound(project.id) : undefined}
+        className={`group relative mb-6 break-inside-avoid overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 transition-colors duration-200 hover:border-white/25 ${
+          isVideo ? "cursor-pointer" : ""
+        }`}
       >
-        {isVideo && videoSrc ? (
-          <SilentAutoPlayVideo
-            src={videoSrc}
-            alt=""
-            soundEnabled={isSoundOn}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <MediaImage
-            src={project.imageUrl}
-            alt=""
-            maxRenderDimension={960}
-            className="h-full w-full object-cover"
-          />
-        )}
+        <div
+          style={{
+            aspectRatio: `${safeWidth} / ${safeHeight}`,
+          }}
+          className="relative w-full overflow-hidden bg-neutral-950"
+        >
+          {isVideo && videoSrc ? (
+            <SilentAutoPlayVideo
+              src={videoSrc}
+              alt=""
+              soundEnabled={isSoundOn}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <MediaImage
+              src={project.imageUrl}
+              alt=""
+              maxRenderDimension={960}
+              className="h-full w-full object-cover"
+            />
+          )}
 
-        {(isVideo || project.externalUrl) && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end gap-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4">
-            <div className="pointer-events-auto flex shrink-0 items-center gap-2">
-              {project.externalUrl && (
-                <a
-                  href={project.externalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  title="Open project link"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-black/75 text-white/80 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-              )}
+          {(isVideo || project.externalUrl) && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end gap-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4">
+              <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+                {project.externalUrl && (
+                  <a
+                    href={project.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    title="Open project link"
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-black/75 text-white/80 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                )}
 
-              {isVideo && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleSound(project.id);
-                  }}
-                  aria-label={isSoundOn ? "Mute sound" : "Play sound"}
-                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium backdrop-blur-md transition-all ${
-                    isSoundOn
-                      ? "border-emerald-400/60 bg-emerald-500/25 text-emerald-200 shadow-lg"
-                      : "border-white/15 bg-black/75 text-white/90 hover:border-white/40 hover:bg-black/90"
-                  }`}
-                >
-                  {isSoundOn ? (
-                    <>
-                      <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
-                      <span>Sound On</span>
-                    </>
-                  ) : (
-                    <>
-                      <VolumeX className="h-3.5 w-3.5 text-white/75" />
-                      <span>Play Sound</span>
-                    </>
-                  )}
-                </button>
-              )}
+                {isVideo && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleSound(project.id);
+                    }}
+                    aria-label={isSoundOn ? "Mute sound" : "Play sound"}
+                    className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium backdrop-blur-md transition-all ${
+                      isSoundOn
+                        ? "border-emerald-400/60 bg-emerald-500/25 text-emerald-200 shadow-lg"
+                        : "border-white/15 bg-black/75 text-white/90 hover:border-white/40 hover:bg-black/90"
+                    }`}
+                  >
+                    {isSoundOn ? (
+                      <>
+                        <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+                        <span>Sound On</span>
+                      </>
+                    ) : (
+                      <>
+                        <VolumeX className="h-3.5 w-3.5 text-white/75" />
+                        <span>Play Sound</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </div>
-    </article>
-  );
-});
+          )}
+        </div>
+      </article>
+    );
+  },
+  (prev, next) =>
+    prev.isSoundOn === next.isSoundOn &&
+    prev.onToggleSound === next.onToggleSound &&
+    prev.project.id === next.project.id &&
+    prev.project.imageUrl === next.project.imageUrl &&
+    prev.project.videoUrl === next.project.videoUrl &&
+    prev.project.mediaType === next.project.mediaType &&
+    prev.project.width === next.project.width &&
+    prev.project.height === next.project.height &&
+    prev.project.externalUrl === next.project.externalUrl,
+);
+
+function areProjectListsEqual(a: PortfolioCanvasProject[], b: PortfolioCanvasProject[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const p1 = a[i];
+    const p2 = b[i];
+    if (
+      p1.id !== p2.id ||
+      p1.imageUrl !== p2.imageUrl ||
+      p1.videoUrl !== p2.videoUrl ||
+      p1.mediaType !== p2.mediaType ||
+      p1.width !== p2.width ||
+      p1.height !== p2.height ||
+      p1.externalUrl !== p2.externalUrl ||
+      (p1.extraMedia?.length ?? 0) !== (p2.extraMedia?.length ?? 0)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
 
 export function Showcase() {
   const [cmsProjects, setCmsProjects] = useState<PortfolioCanvasProject[]>(() => {
@@ -129,18 +159,22 @@ export function Showcase() {
   useEffect(() => {
     let active = true;
 
+    const updateProjectsIfChanged = (nextItems: PortfolioCanvasProject[]) => {
+      setCmsProjects((prev) => (areProjectListsEqual(prev, nextItems) ? prev : nextItems));
+    };
+
     // Sync from local storage on client mount
     const localStore = readLocalCmsStore();
     const resolvedLocal = buildResolvedCanvasItemsFromStore(localStore).items;
     if (resolvedLocal.length > 0) {
-      setCmsProjects(resolvedLocal);
+      updateProjectsIfChanged(resolvedLocal);
     }
 
     const syncFromStore = async () => {
       try {
         const synced = await loadSynchronizedCmsState();
         if (active && synced?.items) {
-          setCmsProjects(synced.items);
+          updateProjectsIfChanged(synced.items);
         }
       } catch {
         // Keep local store state
@@ -154,19 +188,19 @@ export function Showcase() {
         PortfolioCanvasProject[] | { items?: PortfolioCanvasProject[]; store?: unknown }
       >;
       if (Array.isArray(custom.detail)) {
-        setCmsProjects(custom.detail);
+        updateProjectsIfChanged(custom.detail);
       } else if (custom.detail && Array.isArray(custom.detail.items)) {
-        setCmsProjects(custom.detail.items);
+        updateProjectsIfChanged(custom.detail.items);
       } else {
         const latest = buildResolvedCanvasItemsFromStore(readLocalCmsStore());
-        setCmsProjects(latest.items);
+        updateProjectsIfChanged(latest.items);
       }
     };
 
     const handleStorageEvent = (event: StorageEvent) => {
       if (event.key && event.key.includes("showcase_cms_store")) {
         const latest = buildResolvedCanvasItemsFromStore(readLocalCmsStore());
-        setCmsProjects(latest.items);
+        updateProjectsIfChanged(latest.items);
       }
     };
 
@@ -187,7 +221,7 @@ export function Showcase() {
       if (document.visibilityState === "visible") {
         void syncFromStore();
       }
-    }, 4000);
+    }, 15000);
 
     let channel: BroadcastChannel | null = null;
     if (typeof BroadcastChannel !== "undefined") {
@@ -195,13 +229,13 @@ export function Showcase() {
         channel = new BroadcastChannel("grvnth_showcase_cms_channel_v8");
         channel.onmessage = (msg) => {
           if (msg.data?.items && Array.isArray(msg.data.items)) {
-            setCmsProjects(msg.data.items as PortfolioCanvasProject[]);
+            updateProjectsIfChanged(msg.data.items as PortfolioCanvasProject[]);
           } else if (msg.data?.store) {
             const resolved = buildResolvedCanvasItemsFromStore(msg.data.store);
-            setCmsProjects(resolved.items);
+            updateProjectsIfChanged(resolved.items);
           } else {
             const latest = buildResolvedCanvasItemsFromStore(readLocalCmsStore());
-            setCmsProjects(latest.items);
+            updateProjectsIfChanged(latest.items);
           }
         };
       } catch {

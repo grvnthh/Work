@@ -43,7 +43,7 @@ const AVAILABLE_THUMB_FILES = new Set([
 let sharedVideoObserver: IntersectionObserver | null = null;
 const observedVideos = new WeakSet<HTMLVideoElement>();
 const activePlayingVideos = new Set<HTMLVideoElement>();
-const MAX_CONCURRENT_CANVAS_VIDEOS = 12;
+const MAX_CONCURRENT_CANVAS_VIDEOS = 6;
 let canvasVideosSuspended = false;
 
 export function setCanvasVideosSuspended(suspended: boolean): void {
@@ -104,6 +104,10 @@ function getSharedVideoObserver(): IntersectionObserver | null {
             if (video.dataset.soundEnabled !== "true") {
               video.defaultMuted = true;
               video.muted = true;
+              if (!video.paused) {
+                video.pause();
+              }
+              continue;
             }
             if (canvasVideosSuspended) {
               if (!video.paused) {
@@ -111,11 +115,7 @@ function getSharedVideoObserver(): IntersectionObserver | null {
               }
               continue;
             }
-            if (
-              video.paused &&
-              (activePlayingVideos.has(video) ||
-                activePlayingVideos.size < MAX_CONCURRENT_CANVAS_VIDEOS)
-            ) {
+            if (video.paused) {
               activePlayingVideos.add(video);
               const p = video.play();
               if (p && typeof p.catch === "function") {
@@ -253,7 +253,7 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
   className,
   loop = true,
   playsInline = true,
-  preload = "auto",
+  preload = "metadata",
   pausedPreview = false,
   soundEnabled = false,
   onVideoError,
@@ -291,15 +291,12 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
             obs.observe(node);
             observedVideos.add(node);
           }
-          if (activePlayingVideos.size < MAX_CONCURRENT_CANVAS_VIDEOS) {
+          if (soundEnabled) {
             activePlayingVideos.add(node);
             const playPromise = node.play();
             if (playPromise && typeof playPromise.catch === "function") {
               playPromise.catch(() => {
-                node.muted = true;
-                node.play().catch(() => {
-                  activePlayingVideos.delete(node);
-                });
+                activePlayingVideos.delete(node);
               });
             }
           }
@@ -317,8 +314,16 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
     node.muted = !soundEnabled;
     if (soundEnabled) {
       node.volume = 1;
+      activePlayingVideos.add(node);
       if (node.paused) {
-        node.play().catch(() => {});
+        node.play().catch(() => {
+          activePlayingVideos.delete(node);
+        });
+      }
+    } else {
+      activePlayingVideos.delete(node);
+      if (!node.paused) {
+        node.pause();
       }
     }
   }, [soundEnabled]);
@@ -332,12 +337,14 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
     node.defaultMuted = !soundEnabled;
     node.muted = !soundEnabled;
     node.playsInline = true;
-    if (pausedPreview || canvasVideosSuspended) {
+    if (pausedPreview || canvasVideosSuspended || !soundEnabled) {
       activePlayingVideos.delete(node);
       if (!node.paused) {
         node.pause();
       }
-      return;
+      if (pausedPreview || canvasVideosSuspended) {
+        return;
+      }
     }
     const obs = getSharedVideoObserver();
     if (obs && !observedVideos.has(node)) {
@@ -408,7 +415,6 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
       poster={safePoster}
       aria-label={alt}
       muted={!soundEnabled}
-      autoPlay
       loop={loop}
       playsInline={playsInline}
       preload={preload}
@@ -424,25 +430,29 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
         ...props.style,
       }}
       className={className}
+      onLoadedMetadata={(e) => {
+        const node = e.currentTarget;
+        if (!soundEnabled && !safePoster && node.currentTime === 0) {
+          try {
+            node.currentTime = 0.001;
+          } catch {
+            // Ignore seek error
+          }
+        }
+        props.onLoadedMetadata?.(e);
+      }}
       onLoadedData={(e) => {
         setFailed(false);
         const node = e.currentTarget;
         node.dataset.soundEnabled = soundEnabled ? "true" : "false";
         node.defaultMuted = !soundEnabled;
         node.muted = !soundEnabled;
-        if (
-          !pausedPreview &&
-          !canvasVideosSuspended &&
-          (activePlayingVideos.has(node) || activePlayingVideos.size < MAX_CONCURRENT_CANVAS_VIDEOS)
-        ) {
+        if (soundEnabled && !pausedPreview && !canvasVideosSuspended) {
           activePlayingVideos.add(node);
           const playPromise = node.play();
           if (playPromise && typeof playPromise.catch === "function") {
             playPromise.catch(() => {
-              node.muted = true;
-              node.play().catch(() => {
-                activePlayingVideos.delete(node);
-              });
+              activePlayingVideos.delete(node);
             });
           }
         }
