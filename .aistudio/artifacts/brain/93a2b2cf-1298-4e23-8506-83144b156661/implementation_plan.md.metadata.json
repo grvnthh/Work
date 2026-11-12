@@ -1,6 +1,0 @@
-{
-  "summary":  "Re-implemented the Studio CMS (/dashboard) with a permanent dual-store sync architecture (syncing to both data/canvas-cms.json and src/data/portfolioProjects.ts), locked coordinates so nothing shifts on site updates for 20+ years, and optimized canvas rendering with content-visibility culling and 480px preview resolutions for lag-free panning and instant loading.",
-  "updatedAt":  "2026-10-23T15:46:38.320873213Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}

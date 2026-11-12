@@ -44,6 +44,17 @@ const channels = [
     ),
   },
   {
+    name: "Fiverr",
+    href: "https://www.fiverr.com/s/7j1aPx4",
+    handle: "@grvnth",
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
+        <path d="M12.25 3.5H10.25A4.5 4.5 0 0 0 5.75 8V9H3.75V12H5.75V17.5H3.75V20.5H11.25V17.5H9.25V12H14.75V17.5H13V20.5H20.25V17.5H18.25V9H9.25V8A1.5 1.5 0 0 1 10.75 6.5H12.25V3.5Z" />
+        <circle cx="16.5" cy="5.25" r="2" />
+      </svg>
+    ),
+  },
+  {
     name: "Email",
     href: "mailto:work@grvnth.xyz",
     handle: "work@grvnth.xyz",

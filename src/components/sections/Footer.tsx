@@ -23,6 +23,14 @@ export function Footer() {
             Instagram
           </a>
           <a
+            href="https://www.fiverr.com/s/7j1aPx4"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-foreground"
+          >
+            Fiverr
+          </a>
+          <a
             href="https://linkedin.com/in/granth-agrawal-8926a039a"
             target="_blank"
             rel="noopener noreferrer"
