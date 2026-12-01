@@ -172,6 +172,15 @@ function buildResolvedCanvasItems(explicitStore?: CanvasCmsStoreData): {
   };
 }
 
+async function requireAdminSession(): Promise<void> {
+  const { getRequest } = await import("@tanstack/react-start/server");
+  const { isAdminRequestAuthenticated } = await import("./admin-auth.server");
+  const request = getRequest();
+  if (!request || !(await isAdminRequestAuthenticated(request))) {
+    throw new Error("Unauthorized");
+  }
+}
+
 export const getCanvasCmsStateServer = createServerFn({ method: "GET" }).handler(async () => {
   return buildResolvedCanvasItems();
 });
@@ -200,6 +209,7 @@ export const addCanvasCmsItemsServer = createServerFn({ method: "POST" })
     }) => payload,
   )
   .handler(async ({ data }) => {
+    await requireAdminSession();
     const store = readCanvasCmsStore();
     const { items: currentItems } = buildResolvedCanvasItems();
     const occupiedRects = getAllOccupiedRects(currentItems);
@@ -304,6 +314,7 @@ export const updateCanvasCmsItemServer = createServerFn({ method: "POST" })
     }) => payload,
   )
   .handler(async ({ data }) => {
+    await requireAdminSession();
     const store = readCanvasCmsStore();
     const addedIndex = store.addedItems.findIndex((item) => item.id === data.id);
 
@@ -371,6 +382,7 @@ export const addMediaToCanvasItemServer = createServerFn({ method: "POST" })
     }) => payload,
   )
   .handler(async ({ data }) => {
+    await requireAdminSession();
     const store = readCanvasCmsStore();
     const { items: currentItems } = buildResolvedCanvasItems();
     const occupiedRects = getAllOccupiedRects(currentItems);
@@ -425,6 +437,7 @@ export const addMediaToCanvasItemServer = createServerFn({ method: "POST" })
 export const deleteMediaFromCanvasItemServer = createServerFn({ method: "POST" })
   .validator((payload: { itemId: string; mediaId: string }) => payload)
   .handler(async ({ data }) => {
+    await requireAdminSession();
     const store = readCanvasCmsStore();
     const addedIndex = store.addedItems.findIndex((item) => item.id === data.itemId);
 
@@ -493,6 +506,7 @@ export const deleteMediaFromCanvasItemServer = createServerFn({ method: "POST" }
 export const randomizeCanvasItemPositionServer = createServerFn({ method: "POST" })
   .validator((id: string) => id)
   .handler(async ({ data: id }) => {
+    await requireAdminSession();
     const store = readCanvasCmsStore();
     const { items: currentItems } = buildResolvedCanvasItems();
     const otherRects = expandCanvasProjects(currentItems.filter((i) => i.id !== id)).map((p) => ({
@@ -552,6 +566,7 @@ export const randomizeCanvasItemPositionServer = createServerFn({ method: "POST"
 export const deleteCanvasCmsItemServer = createServerFn({ method: "POST" })
   .validator((id: string) => id)
   .handler(async ({ data: id }) => {
+    await requireAdminSession();
     const store = readCanvasCmsStore();
     const addedIndex = store.addedItems.findIndex((item) => item.id === id);
     if (addedIndex !== -1) {

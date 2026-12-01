@@ -49,24 +49,49 @@ import {
 } from "@/lib/cms-storage";
 import { MediaImage, SilentAutoPlayVideo } from "@/components/MediaImage";
 
-const AUTH_STORAGE_KEY = "grvnth_cms_auth_token_v8";
-const ADMIN_PASSCODE = "Granth@246";
+const LEGACY_AUTH_STORAGE_KEY = "grvnth_cms_auth_token_v8";
 
 export function PortfolioAdmin() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [checkingAuth, setCheckingAuth] = useState<boolean>(true);
+  const [loggingIn, setLoggingIn] = useState<boolean>(false);
   const [passcodeInput, setPasscodeInput] = useState("");
-  const [authError, setAuthError] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     if (typeof window !== "undefined") {
-      const authed = Boolean(
-        window.localStorage.getItem(AUTH_STORAGE_KEY) ||
-        window.sessionStorage.getItem(AUTH_STORAGE_KEY),
-      );
-      if (authed) {
-        setIsAuthenticated(true);
+      try {
+        window.localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY);
+        window.sessionStorage.removeItem(LEGACY_AUTH_STORAGE_KEY);
+      } catch {
+        // Ignore storage error
       }
     }
+
+    const checkSession = async () => {
+      try {
+        const res = await fetch("/api/drive-media?adminAuth=status", {
+          method: "GET",
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (!res.ok) return;
+        const data = (await res.json().catch(() => null)) as { authenticated?: boolean } | null;
+        if (active && data?.authenticated) {
+          setIsAuthenticated(true);
+        }
+      } catch {
+        // Leave unauthenticated if check fails
+      } finally {
+        if (active) setCheckingAuth(false);
+      }
+    };
+
+    void checkSession();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const [items, setItems] = useState<PortfolioCanvasProject[]>([]);
@@ -296,26 +321,54 @@ export function PortfolioAdmin() {
     };
   }, [isAuthenticated, isAddModalOpen, handleDirectDropFilesUpload]);
 
-  const handleLogin = (e: FormEvent) => {
+  const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
-    if (passcodeInput.trim() === ADMIN_PASSCODE) {
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(AUTH_STORAGE_KEY, "true");
-        window.sessionStorage.setItem(AUTH_STORAGE_KEY, "true");
+    const trimmed = passcodeInput.trim();
+    if (!trimmed || loggingIn) return;
+
+    setLoggingIn(true);
+    setAuthError(null);
+    try {
+      const res = await fetch("/api/drive-media?adminAuth=login", {
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ passcode: trimmed }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        authenticated?: boolean;
+        error?: string;
+      } | null;
+
+      if (res.ok && data?.authenticated) {
+        setPasscodeInput("");
+        setIsAuthenticated(true);
+        setAuthError(null);
+        toast.success("Welcome back");
+      } else {
+        const msg = data?.error || "Invalid passcode";
+        setAuthError(msg);
+        toast.error(msg);
       }
-      setIsAuthenticated(true);
-      setAuthError(false);
-      toast.success("Welcome back");
-    } else {
-      setAuthError(true);
-      toast.error("Invalid passcode");
+    } catch {
+      const msg = "Unable to verify passcode. Please try again.";
+      setAuthError(msg);
+      toast.error(msg);
+    } finally {
+      setLoggingIn(false);
     }
   };
 
-  const handleLogout = () => {
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem(AUTH_STORAGE_KEY);
-      window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/drive-media?adminAuth=logout", {
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+    } catch {
+      // Clear local auth state even if network request fails
     }
     setIsAuthenticated(false);
     toast.info("Signed out");
@@ -586,6 +639,19 @@ export function PortfolioAdmin() {
   const videoCount = useMemo(() => items.filter((i) => i.mediaType === "video").length, [items]);
   const imageCount = useMemo(() => items.filter((i) => i.mediaType !== "video").length, [items]);
 
+  // SESSION CHECK SCREEN
+  if (checkingAuth) {
+    return (
+      <div className="relative flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(255,255,255,0.06),transparent_60%)]" />
+        <div className="relative z-10 flex items-center gap-3 rounded-2xl border border-white/10 bg-neutral-900/80 px-5 py-3.5 text-xs text-muted-foreground backdrop-blur-xl">
+          <RefreshCw className="h-4 w-4 animate-spin text-foreground/80" />
+          <span>Verifying session…</span>
+        </div>
+      </div>
+    );
+  }
+
   // LOGIN SCREEN
   if (!isAuthenticated) {
     return (
@@ -604,7 +670,7 @@ export function PortfolioAdmin() {
             works.
           </p>
 
-          <form onSubmit={handleLogin} className="mt-6 space-y-4">
+          <form onSubmit={(e) => void handleLogin(e)} className="mt-6 space-y-4">
             <div>
               <label
                 htmlFor="passcode"
@@ -618,10 +684,11 @@ export function PortfolioAdmin() {
                 value={passcodeInput}
                 onChange={(e) => {
                   setPasscodeInput(e.target.value);
-                  setAuthError(false);
+                  setAuthError(null);
                 }}
                 placeholder="Enter passcode"
                 autoFocus
+                disabled={loggingIn}
                 className={`w-full rounded-xl border bg-black/50 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 ${
                   authError
                     ? "border-red-500/80 focus:ring-red-500/30"
@@ -630,17 +697,27 @@ export function PortfolioAdmin() {
               />
               {authError && (
                 <p className="mt-1.5 flex items-center gap-1 text-xs text-red-400">
-                  <AlertCircle className="h-3.5 w-3.5" /> Invalid passcode.
+                  <AlertCircle className="h-3.5 w-3.5" /> {authError}
                 </p>
               )}
             </div>
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-black transition-opacity hover:opacity-90"
+              disabled={loggingIn || !passcodeInput.trim()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Unlock className="h-4 w-4" />
-              <span>Unlock Showcase Manager</span>
+              {loggingIn ? (
+                <>
+                  <RefreshCw className="h-4 w-4 animate-spin" />
+                  <span>Verifying…</span>
+                </>
+              ) : (
+                <>
+                  <Unlock className="h-4 w-4" />
+                  <span>Unlock Showcase Manager</span>
+                </>
+              )}
             </button>
 
             <div className="pt-2 text-center">
@@ -730,7 +807,7 @@ export function PortfolioAdmin() {
 
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => void handleLogout()}
               className="rounded-xl border border-white/10 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
               Sign Out

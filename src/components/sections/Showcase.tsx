@@ -172,7 +172,7 @@ export function Showcase() {
 
     const syncFromStore = async () => {
       try {
-        const synced = await loadSynchronizedCmsState();
+        const synced = await loadSynchronizedCmsState({ readOnly: true });
         if (active && synced?.items) {
           updateProjectsIfChanged(synced.items);
         }

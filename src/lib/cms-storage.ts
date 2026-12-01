@@ -1853,7 +1853,10 @@ async function fetchServerCmsStoreWithTimeout(
   }
 }
 
-export async function loadSynchronizedCmsState(): Promise<ResolvedCanvasCmsState> {
+export async function loadSynchronizedCmsState(
+  options?: { readOnly?: boolean },
+): Promise<ResolvedCanvasCmsState> {
+  const readOnly = Boolean(options?.readOnly);
   if (pendingPushPromise) {
     await Promise.race([
       pendingPushPromise.catch(() => {}),
@@ -1908,7 +1911,7 @@ export async function loadSynchronizedCmsState(): Promise<ResolvedCanvasCmsState
     const serverTime = new Date(serverStore?.updatedAt || 0).getTime();
     const cloudTime = new Date(cloudStore?.updatedAt || 0).getTime();
     const chosenTime = new Date(chosenStore.updatedAt || 0).getTime();
-    if (chosenTime > serverTime || chosenTime > cloudTime) {
+    if (!readOnly && (chosenTime > serverTime || chosenTime > cloudTime)) {
       void pushStoreToServer(chosenStore, true);
     }
   } else {
@@ -1916,13 +1919,13 @@ export async function loadSynchronizedCmsState(): Promise<ResolvedCanvasCmsState
     if (isInitialized(idbBackupStore)) {
       chosenStore = idbBackupStore;
       persistStoreLocally(chosenStore);
-      void pushStoreToServer(chosenStore, true);
+      if (!readOnly) void pushStoreToServer(chosenStore, true);
     } else {
       const recovery = await recoverOrphanedIdbMediaIfStoreEmpty(localStore);
       chosenStore = recovery.store;
       if (recovery.recovered) {
         persistStoreLocally(chosenStore);
-        void pushStoreToServer(chosenStore, true);
+        if (!readOnly) void pushStoreToServer(chosenStore, true);
       }
     }
   }
@@ -1934,7 +1937,9 @@ export async function loadSynchronizedCmsState(): Promise<ResolvedCanvasCmsState
   }
 
   registerStoreKnownCloudUrls(chosenStore);
-  scheduleBackgroundMediaHealing(chosenStore);
+  if (!readOnly) {
+    scheduleBackgroundMediaHealing(chosenStore);
+  }
 
   return buildResolvedCanvasItemsFromStore(chosenStore);
 }

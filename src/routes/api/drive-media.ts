@@ -629,11 +629,32 @@ function streamLocalFile(filePath: string, mimeType: string, filename: string, r
   });
 }
 
+async function requireAdminCookieResponse(request: Request): Promise<Response | null> {
+  const { isAdminRequestAuthenticated } = await import("@/lib/admin-auth.server");
+  if (!(await isAdminRequestAuthenticated(request))) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return null;
+}
+
 export const Route = createFileRoute("/api/drive-media")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
+
+        if (url.searchParams.get("adminAuth") === "status") {
+          const { isAdminRequestAuthenticated } = await import("@/lib/admin-auth.server");
+          const authenticated = await isAdminRequestAuthenticated(request);
+          return Response.json(
+            { authenticated },
+            {
+              headers: {
+                "Cache-Control": "no-store",
+              },
+            },
+          );
+        }
 
         if (url.searchParams.get("cmsState") === "1") {
           let store = readServerCanvasCmsStore();
@@ -827,8 +848,79 @@ export const Route = createFileRoute("/api/drive-media")({
       POST: async ({ request }) => {
         try {
           const reqUrl = new URL(request.url);
+          const adminAuthAction = reqUrl.searchParams.get("adminAuth");
+
+          if (adminAuthAction === "login") {
+            const {
+              buildAdminSessionCookieHeader,
+              checkLoginRateLimit,
+              clearFailedLoginAttempts,
+              createAdminSessionToken,
+              recordFailedLoginAttempt,
+              verifyAdminPasscode,
+            } = await import("@/lib/admin-auth.server");
+
+            const limit = checkLoginRateLimit(request);
+            if (!limit.allowed) {
+              return Response.json(
+                {
+                  authenticated: false,
+                  error: `Too many failed attempts. Try again in ${limit.retryAfterSeconds}s.`,
+                },
+                {
+                  status: 429,
+                  headers: {
+                    "Retry-After": String(limit.retryAfterSeconds),
+                    "Cache-Control": "no-store",
+                  },
+                },
+              );
+            }
+
+            const body = (await request.json().catch(() => null)) as { passcode?: unknown } | null;
+            const passcode = typeof body?.passcode === "string" ? body.passcode : "";
+            const ok = await verifyAdminPasscode(passcode);
+            if (!ok) {
+              recordFailedLoginAttempt(request);
+              return Response.json(
+                { authenticated: false, error: "Invalid passcode" },
+                {
+                  status: 401,
+                  headers: { "Cache-Control": "no-store" },
+                },
+              );
+            }
+
+            clearFailedLoginAttempts(request);
+            const token = await createAdminSessionToken();
+            return Response.json(
+              { authenticated: true },
+              {
+                headers: {
+                  "Set-Cookie": buildAdminSessionCookieHeader(token, request),
+                  "Cache-Control": "no-store",
+                },
+              },
+            );
+          }
+
+          if (adminAuthAction === "logout") {
+            const { buildAdminLogoutCookieHeader } = await import("@/lib/admin-auth.server");
+            return Response.json(
+              { authenticated: false },
+              {
+                headers: {
+                  "Set-Cookie": buildAdminLogoutCookieHeader(request),
+                  "Cache-Control": "no-store",
+                },
+              },
+            );
+          }
 
           if (reqUrl.searchParams.get("cmsState") === "1") {
+            const unauthorized = await requireAdminCookieResponse(request);
+            if (unauthorized) return unauthorized;
+
             const body = (await request.json()) as {
               action?: string;
               store?: CanvasCmsStoreData;
@@ -953,6 +1045,10 @@ export const Route = createFileRoute("/api/drive-media")({
           // Direct binary stream mode (supports both single-pass and multi-chunk uploads)
           if (rawStreamFileName && request.body) {
             const isInquiry = reqUrl.searchParams.get("purpose") === "inquiry";
+            if (!isInquiry) {
+              const unauthorized = await requireAdminCookieResponse(request);
+              if (unauthorized) return unauthorized;
+            }
             const fileType = request.headers.get("x-file-type") || "";
             const origExt = path.extname(rawStreamFileName).toLowerCase();
 
@@ -1231,6 +1327,11 @@ export const Route = createFileRoute("/api/drive-media")({
           const isInquiry =
             reqUrl.searchParams.get("purpose") === "inquiry" ||
             formData.get("purpose") === "inquiry";
+
+          if (!isInquiry) {
+            const unauthorized = await requireAdminCookieResponse(request);
+            if (unauthorized) return unauthorized;
+          }
 
           const entries = formData.getAll("files");
           const singleFile = formData.get("file");
