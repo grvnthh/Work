@@ -9,7 +9,7 @@ import {
 } from "framer-motion";
 import type { ReactNode, MouseEvent } from "react";
 import { useRef, useState } from "react";
-import { useIsFinePointer, useIsMobile } from "@/hooks/use-mobile";
+import { useIsFinePointer } from "@/hooks/use-mobile";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -255,13 +255,11 @@ export function Parallax({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  const isMobile = useIsMobile();
-  const disableParallax = Boolean(reduced || isMobile);
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], disableParallax ? [0, 0] : [distance, -distance]);
+  const y = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [distance, -distance]);
   return (
     <motion.div ref={ref} style={{ y }} className={className}>
       {children}

@@ -33,7 +33,6 @@ export function Background() {
   const [noiseUrl, setNoiseUrl] = useState<string>("");
 
   useEffect(() => {
-    if (window.matchMedia("(max-width: 900px), (pointer: coarse)").matches) return;
     setNoiseUrl(getNoiseDataUrl());
   }, []);
 
@@ -45,14 +44,14 @@ export function Background() {
       {/* aurora orbs — painted as soft radial gradients (no filter: blur) so they
           stay cheap to composite while animating */}
       <div
-        className="orb absolute -top-24 -left-24 h-[340px] w-[340px] animate-aurora sm:-top-40 sm:-left-40 sm:h-[620px] sm:w-[620px]"
+        className="orb absolute -top-28 -left-28 h-[420px] w-[420px] animate-aurora sm:-top-40 sm:-left-40 sm:h-[620px] sm:w-[620px]"
         style={{
           background:
             "radial-gradient(closest-side, rgba(255,255,255,0.10), rgba(255,255,255,0) 70%)",
         }}
       />
       <div
-        className="orb absolute top-1/3 -right-24 h-[300px] w-[300px] animate-drift sm:-right-40 sm:h-[520px] sm:w-[520px]"
+        className="orb absolute top-1/3 -right-28 h-[360px] w-[360px] animate-drift sm:-right-40 sm:h-[520px] sm:w-[520px]"
         style={{
           background:
             "radial-gradient(closest-side, rgba(255,255,255,0.09), rgba(255,255,255,0) 70%)",
@@ -60,7 +59,7 @@ export function Background() {
         }}
       />
       <div
-        className="orb absolute bottom-0 left-1/3 hidden h-[520px] w-[520px] animate-aurora md:block"
+        className="orb absolute bottom-0 left-1/4 h-[360px] w-[360px] animate-aurora sm:left-1/3 sm:h-[520px] sm:w-[520px]"
         style={{
           background:
             "radial-gradient(closest-side, rgba(255,255,255,0.07), rgba(255,255,255,0) 70%)",

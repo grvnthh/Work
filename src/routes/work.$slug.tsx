@@ -133,19 +133,19 @@ function WorkError(_props: { error: unknown; reset: () => void }) {
 function WorkSectionPage() {
   const { section, projects } = Route.useLoaderData();
   return (
-    <main className="min-h-screen bg-background px-4 pb-20 pt-20 text-foreground sm:px-5 sm:pb-24 sm:pt-36">
+    <main className="min-h-screen bg-background px-5 pb-24 pt-28 text-foreground sm:pt-36">
       <div className="mx-auto max-w-6xl">
         <a
           href="/"
-          className="inline-flex min-h-[40px] items-center text-sm text-muted-foreground transition-colors hover:text-foreground"
+          className="text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
           ← All work
         </a>
-        <header className="mt-6 max-w-3xl border-b border-border/60 pb-8 sm:mt-10 sm:pb-10">
+        <header className="mt-10 max-w-3xl border-b border-border/60 pb-10">
           <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
             Portfolio collection
           </p>
-          <h1 className="mt-4 font-display text-4xl font-bold leading-tight sm:text-7xl">
+          <h1 className="mt-4 font-display text-5xl font-bold leading-tight sm:text-7xl">
             {section.name}
           </h1>
           {section.description && (

@@ -15,24 +15,24 @@ export function FloatingWhatsApp() {
         transition={{ delay: 1.4, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         whileHover={{ scale: 1.05, y: -2 }}
         whileTap={{ scale: 0.96 }}
-        className="glass-strong group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-[max(0.875rem,env(safe-area-inset-left))] z-50 flex min-h-[44px] items-center gap-2 overflow-hidden rounded-full border border-white/25 bg-neutral-950/90 px-3.5 py-2 text-foreground shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(255,255,255,0.12)] backdrop-blur-xl transition-colors hover:border-white/45 sm:bottom-8 sm:left-8 sm:gap-2.5 sm:px-5 sm:py-3.5"
+        className="glass-strong group fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] z-50 flex items-center gap-2.5 overflow-hidden rounded-full border border-white/25 bg-neutral-950/85 px-4 py-2.5 text-foreground shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(255,255,255,0.12)] backdrop-blur-xl transition-colors hover:border-white/45 sm:bottom-8 sm:left-8 sm:px-5 sm:py-3.5"
       >
         <span
           className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full"
           aria-hidden="true"
         />
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-transform duration-300 group-hover:scale-105 sm:h-8 sm:w-8">
-          <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-transform duration-300 group-hover:scale-105">
+          <ShoppingBag className="h-4 w-4" />
         </span>
         <div className="flex flex-col text-left leading-tight">
-          <span className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-foreground sm:text-xs sm:tracking-[0.16em]">
+          <span className="text-[0.72rem] font-bold uppercase tracking-[0.16em] text-foreground sm:text-xs">
             Visit Shop
           </span>
-          <span className="hidden font-mono text-[0.6rem] tracking-wider text-muted-foreground sm:inline">
+          <span className="font-mono text-[0.58rem] tracking-wider text-muted-foreground sm:text-[0.6rem]">
             shop.grvnth.xyz
           </span>
         </div>
-        <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground sm:h-4 sm:w-4" />
+        <ArrowUpRight className="h-4 w-4 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground" />
       </motion.a>
 
       {/* Floating WhatsApp Button (Bottom-Right) */}
@@ -46,7 +46,7 @@ export function FloatingWhatsApp() {
         transition={{ delay: 1.6, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.95 }}
-        className="glass-strong group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(0.875rem,env(safe-area-inset-right))] z-50 flex h-12 w-12 items-center justify-center rounded-full text-foreground sm:bottom-8 sm:right-8 sm:h-16 sm:w-16"
+        className="glass-strong group fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-50 flex h-14 w-14 items-center justify-center rounded-full text-foreground sm:bottom-8 sm:right-8 sm:h-16 sm:w-16"
       >
         <span
           className="absolute inset-0 -z-10 rounded-full bg-white/10 blur-xl transition-opacity duration-500 group-hover:opacity-80"

@@ -75,14 +75,14 @@ const channels = [
 
 export function Contact() {
   return (
-    <section id="contact" className="relative px-4 py-16 sm:px-5 sm:py-28 lg:py-40">
+    <section id="contact" className="relative px-5 py-28 sm:py-40">
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <p className="text-center text-[0.65rem] uppercase tracking-[0.4em] text-muted-foreground">
             ⟶ Contact
           </p>
         </Reveal>
-        <h2 className="mt-5 text-center font-display text-4xl leading-[1.05] tracking-tight sm:mt-6 sm:text-7xl md:text-8xl">
+        <h2 className="mt-6 text-center font-display text-5xl leading-[1.05] tracking-tight sm:text-7xl md:text-8xl">
           <TextReveal text="Let's make" delay={0.05} className="block" />
           <TextReveal
             text="something great."
@@ -92,13 +92,13 @@ export function Contact() {
         </h2>
 
         <Reveal delay={0.2}>
-          <div className="mt-10 sm:mt-14">
+          <div className="mt-14">
             <ContactForm />
           </div>
         </Reveal>
 
         <Reveal delay={0.3}>
-          <p className="mt-10 text-center text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground sm:mt-14">
+          <p className="mt-14 text-center text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">
             Or reach out directly
           </p>
         </Reveal>
@@ -111,7 +111,7 @@ export function Contact() {
                 href={c.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass sheen hover-lift group flex min-h-[64px] items-center justify-between rounded-2xl p-4 hover:bg-white/[0.06] sm:p-5"
+                className="glass sheen hover-lift group flex items-center justify-between rounded-2xl p-5 hover:bg-white/[0.06]"
               >
                 <div className="flex items-center gap-4">
                   <div className="glass-strong flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-500 group-hover:scale-105">

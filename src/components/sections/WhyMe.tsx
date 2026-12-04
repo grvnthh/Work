@@ -12,14 +12,14 @@ const items = [
 
 export function WhyMe() {
   return (
-    <section id="why" className="relative px-5 py-16 sm:py-28 lg:py-40">
+    <section id="why" className="relative px-5 py-28 sm:py-40">
       <div className="mx-auto max-w-6xl">
         <Reveal>
           <p className="font-mono text-[0.65rem] uppercase tracking-[0.4em] text-muted-foreground">
             ⟶ Why Work With Me
           </p>
         </Reveal>
-        <h2 className="mt-5 max-w-3xl font-display text-[2.15rem] font-bold leading-[1.05] tracking-[-0.03em] sm:mt-6 sm:text-6xl md:text-7xl">
+        <h2 className="mt-6 max-w-3xl font-display text-[2.5rem] font-bold leading-[1.05] tracking-[-0.03em] sm:text-6xl md:text-7xl">
           <TextReveal text="A standard you can" delay={0.05} />
           <TextReveal
             text="feel."
@@ -31,13 +31,13 @@ export function WhyMe() {
         <StaggerGroup
           stagger={0.08}
           delay={0.15}
-          className="mt-10 grid gap-3 sm:mt-14 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+          className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {items.map((it, i) => (
             <StaggerItem key={it}>
               <motion.div
                 whileHover={{ y: -6, transition: { type: "spring", stiffness: 260, damping: 18 } }}
-                className="glass card-glow sheen hover-lift group flex items-center gap-4 rounded-2xl p-4 sm:p-6"
+                className="glass card-glow sheen hover-lift group flex items-center gap-4 rounded-2xl p-6"
               >
                 <div className="glass-strong relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
                   <span className="font-display text-sm font-bold">

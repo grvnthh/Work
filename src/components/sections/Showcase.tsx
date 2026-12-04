@@ -39,7 +39,7 @@ const ShowcaseItemCard = memo(
           backfaceVisibility: "hidden",
         }}
         onClick={isVideo ? () => onToggleSound(project.id) : undefined}
-        className={`group relative mb-4 break-inside-avoid overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 transition-colors duration-200 hover:border-white/25 sm:mb-6 ${
+        className={`group relative mb-6 break-inside-avoid overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 transition-colors duration-200 hover:border-white/25 ${
           isVideo ? "cursor-pointer" : ""
         }`}
       >
@@ -288,10 +288,10 @@ export function Showcase() {
   }, []);
 
   return (
-    <section id="work" className="relative py-16 sm:py-24 md:py-32">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-10">
+    <section id="work" className="relative py-24 md:py-32">
+      <div className="mx-auto max-w-7xl px-6 md:px-10">
         {/* Section Header */}
-        <div className="mb-8 flex flex-col justify-between gap-5 sm:mb-12 sm:gap-6 md:flex-row md:items-end">
+        <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
             <Reveal>
               <p className="mb-3 font-mono text-xs uppercase tracking-[0.24em] text-muted-foreground">
@@ -311,7 +311,7 @@ export function Showcase() {
                 <button
                   type="button"
                   onClick={() => setFilter("all")}
-                  className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                     filter === "all"
                       ? "bg-white text-black"
                       : "text-muted-foreground hover:text-foreground"
@@ -323,7 +323,7 @@ export function Showcase() {
                   <button
                     type="button"
                     onClick={() => setFilter("video")}
-                    className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                       filter === "video"
                         ? "bg-white text-black"
                         : "text-muted-foreground hover:text-foreground"
@@ -336,7 +336,7 @@ export function Showcase() {
                   <button
                     type="button"
                     onClick={() => setFilter("image")}
-                    className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                       filter === "image"
                         ? "bg-white text-black"
                         : "text-muted-foreground hover:text-foreground"
@@ -361,7 +361,7 @@ export function Showcase() {
             </p>
           </div>
         ) : (
-          <div className="columns-1 gap-4 sm:columns-2 sm:gap-6 lg:columns-3">
+          <div className="columns-1 gap-6 sm:columns-2 lg:columns-3">
             {filteredItems.map((project) => (
               <ShowcaseItemCard
                 key={project.id}

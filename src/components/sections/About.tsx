@@ -1,25 +1,19 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Reveal, StaggerGroup, StaggerItem } from "../Reveal";
 
 export function About() {
   const ref = useRef<HTMLDivElement>(null);
-  const isMobile = useIsMobile();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
   });
-  const yHeading = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [60, -60]);
-  const yBody = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [40, -20]);
-  const opacity = useTransform(
-    scrollYProgress,
-    [0, 0.3, 0.8, 1],
-    isMobile ? [1, 1, 1, 1] : [0.4, 1, 1, 0.6],
-  );
+  const yHeading = useTransform(scrollYProgress, [0, 1], [60, -60]);
+  const yBody = useTransform(scrollYProgress, [0, 1], [40, -20]);
+  const opacity = useTransform(scrollYProgress, [0, 0.3, 0.8, 1], [0.4, 1, 1, 0.6]);
 
   return (
-    <section id="about" ref={ref} className="relative px-5 py-16 sm:py-28 lg:py-40">
+    <section id="about" ref={ref} className="relative px-5 py-28 sm:py-40">
       <motion.div style={{ opacity }} className="mx-auto max-w-5xl">
         <Reveal>
           <p className="font-mono text-[0.65rem] uppercase tracking-[0.45em] text-muted-foreground">
@@ -29,7 +23,7 @@ export function About() {
 
         <motion.h2
           style={{ y: yHeading }}
-          className="mt-5 font-display text-balance text-[2.15rem] font-bold leading-[1.04] tracking-[-0.03em] sm:mt-6 sm:text-6xl md:text-7xl lg:text-[5.5rem]"
+          className="mt-6 font-display text-balance text-[2.5rem] font-bold leading-[1.02] tracking-[-0.03em] sm:text-6xl md:text-7xl lg:text-[5.5rem]"
         >
           <StaggerGroup stagger={0.12}>
             <StaggerItem className="block overflow-hidden">

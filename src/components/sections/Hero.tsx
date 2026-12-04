@@ -1,7 +1,6 @@
 import { motion, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowDown, ArrowUpRight, Mail, ShoppingBag, Sparkles } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Magnetic, Reveal } from "../Reveal";
 
 const line1 = ["Turning", "Ideas"];
@@ -9,12 +8,11 @@ const line2 = ["Into", "Impact."];
 
 export function Hero() {
   const ref = useRef<HTMLDivElement>(null);
-  const isMobile = useIsMobile();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y1 = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [0, -120]);
-  const y2 = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [0, 80]);
-  const opacity = useTransform(scrollYProgress, [0, 0.8], isMobile ? [1, 1] : [1, 0]);
-  const heroY = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [0, -24]);
+  const y1 = useTransform(scrollYProgress, [0, 1], [0, -120]);
+  const y2 = useTransform(scrollYProgress, [0, 1], [0, 80]);
+  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
+  const heroY = useTransform(scrollYProgress, [0, 1], [0, -24]);
 
   // pointer parallax on floating shapes
   const mx = useMotionValue(0);
@@ -48,30 +46,30 @@ export function Hero() {
     <section
       id="top"
       ref={ref}
-      className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 pt-24 pb-16 sm:px-5 sm:pt-36 sm:pb-28"
+      className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-5 pt-28 pb-20 sm:pt-36 sm:pb-28"
     >
       {/* floating glass shapes with pointer + scroll parallax (separated from CSS keyframe transform) */}
       <motion.div
         style={{ y: y1, x: smx }}
-        className="pointer-events-none absolute left-[6%] top-[22%] hidden h-32 w-32 md:block"
+        className="pointer-events-none absolute -left-4 top-[18%] h-20 w-20 md:left-[6%] md:top-[22%] md:h-32 md:w-32"
       >
-        <div className="glass h-full w-full rotate-12 rounded-3xl animate-float-slow" />
+        <div className="glass h-full w-full rotate-12 rounded-2xl animate-float-slow md:rounded-3xl" />
       </motion.div>
       <motion.div
         style={{ y: y2, x: negSmx }}
-        className="pointer-events-none absolute right-[8%] top-[28%] hidden h-40 w-40 md:block"
+        className="pointer-events-none absolute -right-5 top-[23%] h-24 w-24 md:right-[8%] md:top-[28%] md:h-40 md:w-40"
       >
         <div className="glass h-full w-full -rotate-6 rounded-full animate-float-slow-2" />
       </motion.div>
       <motion.div
         style={{ y: y1, x: smy }}
-        className="pointer-events-none absolute bottom-[18%] right-[18%] hidden h-24 w-24 lg:block"
+        className="pointer-events-none absolute bottom-[16%] right-[6%] h-16 w-16 md:bottom-[18%] md:right-[18%] md:h-24 md:w-24"
       >
-        <div className="glass h-full w-full rotate-45 rounded-2xl animate-float-slow-2" />
+        <div className="glass h-full w-full rotate-45 rounded-xl animate-float-slow-2 md:rounded-2xl" />
       </motion.div>
       <motion.div
         style={{ y: y2, x: negSmy }}
-        className="pointer-events-none absolute bottom-[22%] left-[12%] hidden h-20 w-36 lg:block"
+        className="pointer-events-none absolute bottom-[20%] left-[5%] h-14 w-24 md:bottom-[22%] md:left-[12%] md:h-20 md:w-36"
       >
         <div className="glass h-full w-full rounded-full animate-float-slow" />
       </motion.div>
@@ -93,7 +91,7 @@ export function Hero() {
           </div>
         </Reveal>
 
-        <h1 className="font-display text-balance text-[2.75rem] leading-[0.98] tracking-tight sm:text-7xl md:text-[7.5rem]">
+        <h1 className="font-display text-balance text-5xl leading-[0.95] tracking-tight sm:text-7xl md:text-[7.5rem]">
           <span className="sr-only">
             Granth Agrawal — Freelance Graphic Designer & Video Editor.{" "}
           </span>
@@ -126,7 +124,7 @@ export function Hero() {
         </h1>
 
         <Reveal delay={0.95}>
-          <p className="mx-auto mt-6 max-w-2xl text-balance text-[0.95rem] leading-[1.7] text-muted-foreground sm:mt-8 sm:text-lg">
+          <p className="mx-auto mt-8 max-w-2xl text-balance text-base leading-[1.7] text-muted-foreground sm:text-lg">
             Helping brands, creators, businesses, startups, and personal brands stand out through
             impactful visuals and content.
           </p>
@@ -194,7 +192,7 @@ export function Hero() {
           opacity: { delay: 1.8, duration: 1 },
           y: { duration: 2.4, repeat: Infinity, ease: "easeInOut" },
         }}
-        className="absolute bottom-4 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-[0.6rem] uppercase tracking-[0.4em] text-muted-foreground md:flex [@media(max-height:860px)]:hidden"
+        className="absolute bottom-4 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-[0.6rem] uppercase tracking-[0.4em] text-muted-foreground [@media(max-height:760px)]:hidden md:[@media(max-height:860px)]:hidden"
       >
         <span>Scroll</span>
         <span className="h-8 w-px bg-gradient-to-b from-foreground/60 to-transparent" />

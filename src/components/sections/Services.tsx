@@ -7,7 +7,7 @@ import {
   type Variants,
 } from "framer-motion";
 import { useRef, type MouseEvent } from "react";
-import { useIsFinePointer, useIsMobile } from "@/hooks/use-mobile";
+import { useIsFinePointer } from "@/hooks/use-mobile";
 import { Reveal } from "../Reveal";
 
 const services = [
@@ -86,7 +86,7 @@ function ServiceCard({ s }: { s: (typeof services)[number] }) {
       onMouseMove={isFinePointer ? onMove : undefined}
       onMouseLeave={isFinePointer ? reset : undefined}
       style={isFinePointer ? { rotateX: srx, rotateY: sry, transformPerspective: 900 } : undefined}
-      className="glass card-glow sheen group relative h-full overflow-hidden rounded-3xl p-6 sm:p-7 [transform-style:preserve-3d]"
+      className="glass card-glow sheen group relative h-full overflow-hidden rounded-3xl p-7 [transform-style:preserve-3d]"
     >
       <motion.div
         style={{ background: bg }}
@@ -104,7 +104,7 @@ function ServiceCard({ s }: { s: (typeof services)[number] }) {
           <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-foreground/70" />
         </span>
       </div>
-      <h3 className="relative mt-8 font-display text-[1.45rem] font-bold leading-[1.1] tracking-[-0.02em] sm:mt-12 sm:text-[1.6rem]">
+      <h3 className="relative mt-12 font-display text-[1.6rem] font-bold leading-[1.1] tracking-[-0.02em]">
         {s.t}
       </h3>
       <p className="relative mt-3 text-sm leading-[1.65] tracking-[-0.005em] text-muted-foreground">
@@ -116,16 +116,15 @@ function ServiceCard({ s }: { s: (typeof services)[number] }) {
 
 export function Services() {
   const ref = useRef<HTMLDivElement>(null);
-  const isMobile = useIsMobile();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
   });
-  const yTitle = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [80, -80]);
-  const yGrid = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [30, -30]);
+  const yTitle = useTransform(scrollYProgress, [0, 1], [80, -80]);
+  const yGrid = useTransform(scrollYProgress, [0, 1], [30, -30]);
 
   return (
-    <section id="services" ref={ref} className="relative px-5 py-16 sm:py-28 lg:py-40">
+    <section id="services" ref={ref} className="relative px-5 py-28 sm:py-40">
       <div className="mx-auto max-w-6xl">
         <motion.div
           style={{ y: yTitle }}
@@ -138,7 +137,7 @@ export function Services() {
               </p>
             </Reveal>
             <Reveal delay={0.1}>
-              <h2 className="mt-5 font-display text-balance text-[2.15rem] font-bold leading-[1.02] tracking-[-0.03em] sm:mt-6 sm:text-6xl md:text-7xl">
+              <h2 className="mt-6 font-display text-balance text-[2.5rem] font-bold leading-[1.02] tracking-[-0.03em] sm:text-6xl md:text-7xl">
                 Crafted across
                 <br />
                 <span className="italic font-semibold text-muted-foreground">every medium.</span>
@@ -156,7 +155,7 @@ export function Services() {
             hidden: {},
             visible: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } },
           }}
-          className="mt-10 grid gap-4 sm:mt-14 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {services.map((s) => (
             <ServiceCard key={s.n} s={s} />
