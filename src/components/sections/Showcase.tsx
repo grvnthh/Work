@@ -39,7 +39,7 @@ const ShowcaseItemCard = memo(
           backfaceVisibility: "hidden",
         }}
         onClick={isVideo ? () => onToggleSound(project.id) : undefined}
-        className={`group relative mb-6 break-inside-avoid overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 transition-colors duration-200 hover:border-white/25 ${
+        className={`group relative mb-4 break-inside-avoid overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 transition-colors duration-200 hover:border-white/25 sm:mb-6 ${
           isVideo ? "cursor-pointer" : ""
         }`}
       >
@@ -66,7 +66,7 @@ const ShowcaseItemCard = memo(
           )}
 
           {(isVideo || project.externalUrl) && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end gap-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-4">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end gap-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3.5 sm:p-4">
               <div className="pointer-events-auto flex shrink-0 items-center gap-2">
                 {project.externalUrl && (
                   <a
@@ -75,7 +75,8 @@ const ShowcaseItemCard = memo(
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
                     title="Open project link"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-black/75 text-white/80 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white"
+                    aria-label="Open project link"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-black/75 text-white/80 backdrop-blur-md transition-colors hover:border-white/40 hover:text-white sm:h-9 sm:w-9"
                   >
                     <ExternalLink className="h-4 w-4" />
                   </a>
@@ -89,7 +90,7 @@ const ShowcaseItemCard = memo(
                       onToggleSound(project.id);
                     }}
                     aria-label={isSoundOn ? "Mute sound" : "Play sound"}
-                    className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium backdrop-blur-md transition-all ${
+                    className={`flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium backdrop-blur-md transition-all ${
                       isSoundOn
                         ? "border-emerald-400/60 bg-emerald-500/25 text-emerald-200 shadow-lg"
                         : "border-white/15 bg-black/75 text-white/90 hover:border-white/40 hover:bg-black/90"
@@ -287,10 +288,10 @@ export function Showcase() {
   }, []);
 
   return (
-    <section id="work" className="relative py-24 md:py-32">
-      <div className="mx-auto max-w-7xl px-6 md:px-10">
+    <section id="work" className="relative py-16 sm:py-24 md:py-32">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-10">
         {/* Section Header */}
-        <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <div className="mb-8 flex flex-col justify-between gap-5 sm:mb-12 sm:gap-6 md:flex-row md:items-end">
           <div>
             <Reveal>
               <p className="mb-3 font-mono text-xs uppercase tracking-[0.24em] text-muted-foreground">
@@ -306,11 +307,11 @@ export function Showcase() {
 
           {allItems.length > 0 && (
             <Reveal delay={0.1}>
-              <div className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-neutral-900/70 p-1 backdrop-blur-md">
+              <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xl border border-white/10 bg-neutral-900/70 p-1 backdrop-blur-md">
                 <button
                   type="button"
                   onClick={() => setFilter("all")}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                     filter === "all"
                       ? "bg-white text-black"
                       : "text-muted-foreground hover:text-foreground"
@@ -322,7 +323,7 @@ export function Showcase() {
                   <button
                     type="button"
                     onClick={() => setFilter("video")}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                       filter === "video"
                         ? "bg-white text-black"
                         : "text-muted-foreground hover:text-foreground"
@@ -335,7 +336,7 @@ export function Showcase() {
                   <button
                     type="button"
                     onClick={() => setFilter("image")}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
                       filter === "image"
                         ? "bg-white text-black"
                         : "text-muted-foreground hover:text-foreground"
@@ -360,7 +361,7 @@ export function Showcase() {
             </p>
           </div>
         ) : (
-          <div className="columns-1 gap-6 sm:columns-2 lg:columns-3">
+          <div className="columns-1 gap-4 sm:columns-2 sm:gap-6 lg:columns-3">
             {filteredItems.map((project) => (
               <ShowcaseItemCard
                 key={project.id}

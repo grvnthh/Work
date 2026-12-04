@@ -9,6 +9,7 @@ import {
 } from "framer-motion";
 import type { ReactNode, MouseEvent } from "react";
 import { useRef, useState } from "react";
+import { useIsFinePointer, useIsMobile } from "@/hooks/use-mobile";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -139,13 +140,14 @@ export function Magnetic({
   const ref = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const reduced = useReducedMotion();
+  const isFinePointer = useIsFinePointer();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const sx = useSpring(x, { stiffness: 220, damping: 26, mass: 0.5 });
   const sy = useSpring(y, { stiffness: 220, damping: 26, mass: 0.5 });
 
   const onMove = (e: MouseEvent<HTMLDivElement>) => {
-    if (reduced) return;
+    if (reduced || !isFinePointer) return;
     const el = ref.current;
     if (!el) return;
     const cx = e.clientX;
@@ -163,6 +165,10 @@ export function Magnetic({
     x.set(0);
     y.set(0);
   };
+
+  if (!isFinePointer || reduced) {
+    return <div className={className}>{children}</div>;
+  }
 
   return (
     <motion.div
@@ -249,11 +255,13 @@ export function Parallax({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+  const isMobile = useIsMobile();
+  const disableParallax = Boolean(reduced || isMobile);
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], reduced ? [0, 0] : [distance, -distance]);
+  const y = useTransform(scrollYProgress, [0, 1], disableParallax ? [0, 0] : [distance, -distance]);
   return (
     <motion.div ref={ref} style={{ y }} className={className}>
       {children}

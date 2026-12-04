@@ -28,17 +28,17 @@ function CountUp({ to }: { to: number }) {
 
 export function Stats() {
   return (
-    <section className="relative px-5 py-20 sm:py-28">
+    <section className="relative px-4 py-12 sm:px-5 sm:py-24 lg:py-28">
       <div className="mx-auto max-w-6xl">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {stats.map((s, i) => (
             <Reveal key={s.l} delay={i * 0.1}>
               <motion.div
                 whileHover={{ y: -6, transition: { type: "spring", stiffness: 260, damping: 18 } }}
-                className="glass card-glow sheen hover-lift group relative overflow-hidden rounded-3xl p-8 text-center"
+                className="glass card-glow sheen hover-lift group relative h-full overflow-hidden rounded-2xl p-5 text-center sm:rounded-3xl sm:p-8"
               >
                 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.10),transparent_60%)] opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-                <div className="font-display text-5xl font-bold tracking-tight sm:text-6xl">
+                <div className="font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
                   <CountUp to={s.v} />
                   {s.suffix && (
                     <span className="ml-0.5 inline-block font-sans font-light text-foreground/70">
@@ -46,7 +46,7 @@ export function Stats() {
                     </span>
                   )}
                 </div>
-                <div className="mt-3 text-[0.7rem] uppercase tracking-[0.25em] text-muted-foreground">
+                <div className="mt-2.5 text-[0.62rem] uppercase tracking-[0.16em] text-muted-foreground sm:mt-3 sm:text-[0.7rem] sm:tracking-[0.25em]">
                   {s.l}
                 </div>
               </motion.div>

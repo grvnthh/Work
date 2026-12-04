@@ -120,11 +120,11 @@ export const Route = createFileRoute("/guide/hiring-a-youtube-editor")({
 function YouTubeHiringGuide() {
   return (
     <div className="relative min-h-screen bg-background text-foreground">
-      <article className="mx-auto max-w-3xl px-5 py-24 sm:py-32">
+      <article className="mx-auto max-w-3xl px-4 py-16 sm:px-5 sm:py-32">
         <p className="font-mono text-[0.65rem] uppercase tracking-[0.4em] text-muted-foreground">
           ⟶ Guide · For creators
         </p>
-        <h1 className="mt-6 font-display text-[2.25rem] font-bold leading-[1.05] tracking-[-0.03em] sm:text-5xl md:text-6xl">
+        <h1 className="mt-5 font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.03em] sm:mt-6 sm:text-5xl md:text-6xl">
           How to hire a YouTube video editor{" "}
           <span className="italic font-semibold text-muted-foreground">
             (and why it's a different job)

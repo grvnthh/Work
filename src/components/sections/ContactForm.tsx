@@ -447,10 +447,10 @@ export function ContactForm() {
   const totalAttachmentBytes = attachments.reduce((acc, curr) => acc + curr.size, 0);
 
   const field =
-    "w-full rounded-xl bg-white/[0.03] border border-white/10 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition focus:border-white/30 focus:bg-white/[0.06]";
+    "w-full rounded-xl bg-white/[0.03] border border-white/10 px-4 py-3 text-base sm:text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition focus:border-white/30 focus:bg-white/[0.06]";
 
   return (
-    <form onSubmit={onSubmit} className="glass rounded-3xl p-6 sm:p-8">
+    <form onSubmit={onSubmit} className="glass rounded-3xl p-5 sm:p-8">
       <AnimatePresence mode="wait">
         {sent ? (
           <motion.div
@@ -561,7 +561,7 @@ export function ContactForm() {
                     type="button"
                     key={b}
                     onClick={() => setForm({ ...form, budget: b })}
-                    className={`rounded-full border px-4 py-2 text-xs tracking-wide transition ${
+                    className={`min-h-[40px] rounded-full border px-4 py-2 text-xs tracking-wide transition ${
                       form.budget === b
                         ? "border-white/40 bg-white/[0.08] text-foreground"
                         : "border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20 hover:text-foreground"
@@ -734,7 +734,7 @@ export function ContactForm() {
                           <button
                             type="button"
                             onClick={() => uploadFileItem(item)}
-                            className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[0.68rem] font-medium text-foreground hover:bg-white/20"
+                            className="min-h-[34px] rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[0.7rem] font-medium text-foreground hover:bg-white/20"
                           >
                             Retry
                           </button>
@@ -744,7 +744,7 @@ export function ContactForm() {
                             href={item.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[0.68rem] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                            className="inline-flex min-h-[34px] items-center px-1 text-[0.72rem] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                           >
                             Preview
                           </a>
@@ -753,11 +753,11 @@ export function ContactForm() {
                           type="button"
                           onClick={() => removeAttachment(item.id)}
                           aria-label={`Remove ${item.name}`}
-                          className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                          className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-white/10 hover:text-foreground sm:h-7 sm:w-7"
                         >
                           <svg
                             viewBox="0 0 24 24"
-                            className="h-3.5 w-3.5"
+                            className="h-4 w-4 sm:h-3.5 sm:w-3.5"
                             fill="none"
                             stroke="currentColor"
                             strokeWidth="2"
@@ -773,7 +773,7 @@ export function ContactForm() {
                     <button
                       type="button"
                       onClick={triggerFileSelect}
-                      className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground underline-offset-4 hover:underline"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                     >
                       <svg
                         viewBox="0 0 24 24"
@@ -810,7 +810,7 @@ export function ContactForm() {
                     type="button"
                     key={m.id}
                     onClick={() => setMethod(m.id)}
-                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs tracking-wide transition ${
+                    className={`inline-flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-2 text-xs tracking-wide transition ${
                       method === m.id
                         ? "border-white/40 bg-white/[0.08] text-foreground"
                         : "border-white/10 bg-white/[0.02] text-muted-foreground hover:border-white/20 hover:text-foreground"
@@ -832,7 +832,7 @@ export function ContactForm() {
               disabled={submitting}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.98 }}
-              className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 text-sm font-medium tracking-tight text-background transition hover:bg-foreground/90 disabled:cursor-wait disabled:opacity-60"
+              className="mt-2 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3.5 text-sm font-medium tracking-tight text-background transition hover:bg-foreground/90 disabled:cursor-wait disabled:opacity-60"
             >
               {submitting || anyUploading
                 ? "Uploading files & preparing message…"

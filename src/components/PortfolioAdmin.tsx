@@ -689,7 +689,7 @@ export function PortfolioAdmin() {
                 placeholder="Enter passcode"
                 autoFocus
                 disabled={loggingIn}
-                className={`w-full rounded-xl border bg-black/50 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 ${
+                className={`w-full rounded-xl border bg-black/50 px-4 py-3 text-base text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 sm:text-sm ${
                   authError
                     ? "border-red-500/80 focus:ring-red-500/30"
                     : "border-white/15 focus:border-white/40 focus:ring-white/20"
@@ -757,29 +757,31 @@ export function PortfolioAdmin() {
 
       {/* Top Sticky Navbar */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-neutral-950/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6 sm:py-3.5">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
               to="/"
-              className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              className="flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Live Site</span>
+              <span className="hidden sm:inline">Live Site</span>
             </Link>
             <div className="flex items-center gap-2.5">
-              <h1 className="font-display text-lg font-bold tracking-tight">Showcase Manager</h1>
+              <h1 className="font-display text-base font-bold tracking-tight sm:text-lg">
+                Showcase Manager
+              </h1>
               <span className="hidden items-center gap-1 text-xs text-emerald-400 sm:inline-flex">
                 <ShieldCheck className="h-3.5 w-3.5" /> Zero-Lag Streaming
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {canUndoCmsAction() && (
               <button
                 type="button"
                 onClick={handleUndo}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-white/10"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-white/10"
               >
                 <Undo2 className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Undo</span>
@@ -790,7 +792,7 @@ export function PortfolioAdmin() {
               type="button"
               onClick={handleManualSync}
               disabled={syncing}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-foreground transition-all hover:bg-white/10 disabled:opacity-50"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-foreground transition-all hover:bg-white/10 disabled:opacity-50"
             >
               <Save className="h-3.5 w-3.5 text-emerald-400" />
               <span className="hidden sm:inline">Sync</span>
@@ -799,7 +801,7 @@ export function PortfolioAdmin() {
             <button
               type="button"
               onClick={() => setIsAddModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-black transition-opacity hover:opacity-90"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-black transition-opacity hover:opacity-90 sm:px-3.5"
             >
               <Plus className="h-4 w-4" />
               <span>Add Media</span>
@@ -808,7 +810,7 @@ export function PortfolioAdmin() {
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="rounded-xl border border-white/10 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+              className="min-h-[36px] rounded-xl border border-white/10 px-3 py-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
               Sign Out
             </button>
@@ -817,9 +819,9 @@ export function PortfolioAdmin() {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
         {/* Metrics Ribbon */}
-        <section className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <section className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-4">
           <div className="rounded-2xl border border-white/10 bg-neutral-900/50 p-4">
             <span className="text-[0.68rem] uppercase tracking-wider text-muted-foreground">
               Published Works
@@ -941,24 +943,24 @@ export function PortfolioAdmin() {
         </section>
 
         {/* Filter & Search Bar */}
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative w-full max-w-sm">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+          <div className="relative w-full sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search showcase items..."
-              className="w-full rounded-xl border border-white/15 bg-black/40 py-2 pl-9 pr-4 text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-black/40 py-2.5 pl-9 pr-4 text-base text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl border border-white/10 bg-black/40 p-1">
+            <div className="inline-flex max-w-full flex-wrap rounded-xl border border-white/10 bg-black/40 p-1">
               <button
                 type="button"
                 onClick={() => setMediaFilter("all")}
-                className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-[34px] rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
                   mediaFilter === "all"
                     ? "bg-white text-black"
                     : "text-muted-foreground hover:text-foreground"
@@ -969,7 +971,7 @@ export function PortfolioAdmin() {
               <button
                 type="button"
                 onClick={() => setMediaFilter("video")}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                className={`flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
                   mediaFilter === "video"
                     ? "bg-white text-black"
                     : "text-muted-foreground hover:text-foreground"
@@ -980,7 +982,7 @@ export function PortfolioAdmin() {
               <button
                 type="button"
                 onClick={() => setMediaFilter("image")}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                className={`flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
                   mediaFilter === "image"
                     ? "bg-white text-black"
                     : "text-muted-foreground hover:text-foreground"
@@ -1169,8 +1171,8 @@ export function PortfolioAdmin() {
 
       {/* ADD ITEM MODAL */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-lg rounded-3xl border border-white/15 bg-neutral-900 p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 backdrop-blur-md sm:items-center sm:p-4">
+          <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/15 bg-neutral-900 p-5 shadow-2xl sm:p-6">
             <h2 className="font-display text-xl font-bold text-foreground">Add Showcase Item</h2>
             <p className="mt-1 text-xs text-muted-foreground">
               Drag & drop a video or image below, browse your computer, or paste a direct URL.
@@ -1218,7 +1220,7 @@ export function PortfolioAdmin() {
                     }
                   }}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-5 text-xs font-medium transition-colors ${
+                  className={`flex w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-4 py-5 text-center text-xs font-medium transition-colors ${
                     isModalDropzoneActive
                       ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
                       : "border-white/25 bg-black/30 text-foreground hover:border-white/50"
@@ -1249,11 +1251,11 @@ export function PortfolioAdmin() {
                   value={newMediaUrl}
                   onChange={(e) => setNewMediaUrl(e.target.value)}
                   placeholder="https://... (image or video URL)"
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
                     Title
@@ -1264,7 +1266,7 @@ export function PortfolioAdmin() {
                     onChange={(e) => setNewTitle(e.target.value)}
                     placeholder="Project Title"
                     required
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                   />
                 </div>
                 <div>
@@ -1276,12 +1278,12 @@ export function PortfolioAdmin() {
                     value={newYear}
                     onChange={(e) => setNewYear(e.target.value)}
                     placeholder="2026"
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
                     Media Type
@@ -1291,7 +1293,7 @@ export function PortfolioAdmin() {
                     onChange={(e) =>
                       setNewMediaType(e.target.value === "video" ? "video" : "image")
                     }
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-foreground focus:border-white/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                   >
                     <option value="image">Graphic / Image</option>
                     <option value="video">Video (Autoplay + Sound Option)</option>
@@ -1306,7 +1308,7 @@ export function PortfolioAdmin() {
                     value={newExternalUrl}
                     onChange={(e) => setNewExternalUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                   />
                 </div>
               </div>
@@ -1315,14 +1317,14 @@ export function PortfolioAdmin() {
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
-                  className="rounded-xl border border-white/10 px-4 py-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                  className="min-h-[40px] rounded-xl border border-white/10 px-4 py-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={syncing || isModalFileUploading}
-                  className="rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="min-h-[40px] rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {isModalFileUploading
                     ? `Uploading (${uploadPercent ?? 10}%)...`
@@ -1338,8 +1340,8 @@ export function PortfolioAdmin() {
 
       {/* EDIT ITEM MODAL */}
       {editingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-          <div className="relative w-full max-w-lg rounded-3xl border border-white/15 bg-neutral-900 p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-3 backdrop-blur-md sm:items-center sm:p-4">
+          <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/15 bg-neutral-900 p-5 shadow-2xl sm:p-6">
             <h2 className="font-display text-xl font-bold text-foreground">
               Edit &quot;{editingItem.title}&quot;
             </h2>
@@ -1357,11 +1359,11 @@ export function PortfolioAdmin() {
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
                   required
-                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-foreground focus:border-white/40 focus:outline-none"
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
                     Year
@@ -1370,7 +1372,7 @@ export function PortfolioAdmin() {
                     type="text"
                     value={editYear}
                     onChange={(e) => setEditYear(e.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-foreground focus:border-white/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                   />
                 </div>
                 <div>
@@ -1382,7 +1384,7 @@ export function PortfolioAdmin() {
                     value={editExternalUrl}
                     onChange={(e) => setEditExternalUrl(e.target.value)}
                     placeholder="https://..."
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-foreground focus:border-white/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                   />
                 </div>
               </div>
@@ -1396,7 +1398,7 @@ export function PortfolioAdmin() {
                     type="number"
                     value={editWidth}
                     onChange={(e) => setEditWidth(Number(e.target.value) || 310)}
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-foreground focus:border-white/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                   />
                 </div>
                 <div>
@@ -1407,7 +1409,7 @@ export function PortfolioAdmin() {
                     type="number"
                     value={editHeight}
                     onChange={(e) => setEditHeight(Number(e.target.value) || 310)}
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2 text-xs text-foreground focus:border-white/40 focus:outline-none"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                   />
                 </div>
               </div>
@@ -1416,14 +1418,14 @@ export function PortfolioAdmin() {
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="rounded-xl border border-white/10 px-4 py-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                  className="min-h-[40px] rounded-xl border border-white/10 px-4 py-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={syncing}
-                  className="rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="min-h-[40px] rounded-xl bg-white px-5 py-2.5 text-xs font-semibold text-black transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
                   {syncing ? "Saving..." : "Save Changes"}
                 </button>

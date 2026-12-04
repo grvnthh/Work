@@ -17,3 +17,17 @@ export function useIsMobile() {
 
   return !!isMobile;
 }
+
+export function useIsFinePointer() {
+  const [isFine, setIsFine] = React.useState(false);
+
+  React.useEffect(() => {
+    const mql = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const onChange = () => setIsFine(mql.matches);
+    onChange();
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  return isFine;
+}

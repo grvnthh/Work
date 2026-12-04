@@ -58,7 +58,7 @@ const languages = [
 
 export function Experience() {
   return (
-    <section id="experience" className="relative px-5 py-28 sm:py-40">
+    <section id="experience" className="relative px-5 py-16 sm:py-28 lg:py-40">
       <div className="mx-auto max-w-6xl">
         <Reveal>
           <p className="font-mono text-[0.65rem] uppercase tracking-[0.45em] text-muted-foreground">
@@ -66,21 +66,21 @@ export function Experience() {
           </p>
         </Reveal>
         <Reveal delay={0.1}>
-          <h2 className="mt-6 font-display text-balance text-[2.5rem] font-bold leading-[1.02] tracking-[-0.03em] sm:text-6xl md:text-7xl">
+          <h2 className="mt-5 font-display text-balance text-[2.15rem] font-bold leading-[1.02] tracking-[-0.03em] sm:mt-6 sm:text-6xl md:text-7xl">
             Where I've
             <br />
             <span className="italic font-semibold text-muted-foreground">been building.</span>
           </h2>
         </Reveal>
 
-        <div className="mt-14 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <div className="mt-10 grid gap-4 sm:mt-14 lg:grid-cols-[1.2fr_1fr]">
           {/* Timeline */}
           <StaggerGroup stagger={0.08} delay={0.15} className="space-y-3">
             {roles.map((r) => (
               <StaggerItem key={r.org}>
                 <motion.div
                   whileHover={{ x: 6, transition: { type: "spring", stiffness: 260, damping: 18 } }}
-                  className="glass card-glow sheen group relative overflow-hidden rounded-2xl p-6"
+                  className="glass card-glow sheen group relative overflow-hidden rounded-2xl p-5 sm:p-6"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>

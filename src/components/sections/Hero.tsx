@@ -1,6 +1,7 @@
 import { motion, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowDown, ArrowUpRight, Mail, ShoppingBag, Sparkles } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Magnetic, Reveal } from "../Reveal";
 
 const line1 = ["Turning", "Ideas"];
@@ -8,11 +9,12 @@ const line2 = ["Into", "Impact."];
 
 export function Hero() {
   const ref = useRef<HTMLDivElement>(null);
+  const isMobile = useIsMobile();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y1 = useTransform(scrollYProgress, [0, 1], [0, -120]);
-  const y2 = useTransform(scrollYProgress, [0, 1], [0, 80]);
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
-  const heroY = useTransform(scrollYProgress, [0, 1], [0, -24]);
+  const y1 = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [0, -120]);
+  const y2 = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [0, 80]);
+  const opacity = useTransform(scrollYProgress, [0, 0.8], isMobile ? [1, 1] : [1, 0]);
+  const heroY = useTransform(scrollYProgress, [0, 1], isMobile ? [0, 0] : [0, -24]);
 
   // pointer parallax on floating shapes
   const mx = useMotionValue(0);
@@ -46,7 +48,7 @@ export function Hero() {
     <section
       id="top"
       ref={ref}
-      className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-5 pt-28 pb-20 sm:pt-36 sm:pb-28"
+      className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-4 pt-24 pb-16 sm:px-5 sm:pt-36 sm:pb-28"
     >
       {/* floating glass shapes with pointer + scroll parallax (separated from CSS keyframe transform) */}
       <motion.div
@@ -91,7 +93,7 @@ export function Hero() {
           </div>
         </Reveal>
 
-        <h1 className="font-display text-balance text-5xl leading-[0.95] tracking-tight sm:text-7xl md:text-[7.5rem]">
+        <h1 className="font-display text-balance text-[2.75rem] leading-[0.98] tracking-tight sm:text-7xl md:text-[7.5rem]">
           <span className="sr-only">
             Granth Agrawal — Freelance Graphic Designer & Video Editor.{" "}
           </span>
@@ -99,7 +101,7 @@ export function Hero() {
             {line1.map((w, i) => (
               <motion.span
                 key={w}
-                className="mr-4 inline-block"
+                className="mr-3 inline-block sm:mr-4"
                 initial={{ y: "110%", opacity: 0, rotate: 6 }}
                 animate={{ y: 0, opacity: 1, rotate: 0 }}
                 transition={{ duration: 1.1, delay: 0.25 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
@@ -112,7 +114,7 @@ export function Hero() {
             {line2.map((w, i) => (
               <motion.span
                 key={w}
-                className={`mr-4 inline-block ${i === 0 ? "italic text-muted-foreground" : "animate-text-shine"}`}
+                className={`mr-3 inline-block sm:mr-4 ${i === 0 ? "italic text-muted-foreground" : "animate-text-shine"}`}
                 initial={{ y: "110%", opacity: 0, rotate: 6 }}
                 animate={{ y: 0, opacity: 1, rotate: 0 }}
                 transition={{ duration: 1.1, delay: 0.6 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
@@ -124,7 +126,7 @@ export function Hero() {
         </h1>
 
         <Reveal delay={0.95}>
-          <p className="mx-auto mt-8 max-w-2xl text-balance text-base leading-[1.7] text-muted-foreground sm:text-lg">
+          <p className="mx-auto mt-6 max-w-2xl text-balance text-[0.95rem] leading-[1.7] text-muted-foreground sm:mt-8 sm:text-lg">
             Helping brands, creators, businesses, startups, and personal brands stand out through
             impactful visuals and content.
           </p>
@@ -139,7 +141,7 @@ export function Hero() {
                   href="#work"
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
-                  className="glass-strong group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full border border-white/20 bg-white/[0.06] px-5 py-3 text-xs font-semibold tracking-wide text-foreground shadow-[0_0_25px_-5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:border-white/40 hover:bg-white/[0.12] hover:shadow-[0_0_35px_-5px_rgba(255,255,255,0.22)] sm:px-7 sm:py-3.5 sm:text-sm"
+                  className="glass-strong group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full border border-white/20 bg-white/[0.06] px-5 py-3 text-xs font-semibold tracking-wide text-foreground shadow-[0_0_25px_-5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:border-white/40 hover:bg-white/[0.12] hover:shadow-[0_0_35px_-5px_rgba(255,255,255,0.22)] sm:px-7 sm:py-3.5 sm:text-sm"
                 >
                   <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                   <Sparkles className="relative h-3.5 w-3.5 text-foreground/80 transition-transform duration-300 group-hover:scale-110 sm:h-4 sm:w-4" />
@@ -155,7 +157,7 @@ export function Hero() {
                   rel="noopener noreferrer"
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
-                  className="glass-strong group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full border border-white/20 bg-white/[0.06] px-5 py-3 text-xs font-semibold tracking-wide text-foreground shadow-[0_0_25px_-5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:border-white/40 hover:bg-white/[0.12] hover:shadow-[0_0_35px_-5px_rgba(255,255,255,0.22)] sm:px-7 sm:py-3.5 sm:text-sm"
+                  className="glass-strong group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full border border-white/20 bg-white/[0.06] px-5 py-3 text-xs font-semibold tracking-wide text-foreground shadow-[0_0_25px_-5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:border-white/40 hover:bg-white/[0.12] hover:shadow-[0_0_35px_-5px_rgba(255,255,255,0.22)] sm:px-7 sm:py-3.5 sm:text-sm"
                 >
                   <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                   <ShoppingBag className="relative h-3.5 w-3.5 text-foreground/80 transition-transform duration-300 group-hover:scale-110 sm:h-4 sm:w-4" />
@@ -172,7 +174,7 @@ export function Hero() {
                   href="#contact"
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
-                  className="group relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-foreground px-7 py-3 text-xs font-semibold tracking-wide text-background shadow-[0_0_30px_-5px_rgba(255,255,255,0.35)] transition-all duration-300 hover:bg-foreground/90 hover:shadow-[0_0_40px_-3px_rgba(255,255,255,0.5)] sm:px-8 sm:py-3.5 sm:text-sm"
+                  className="group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full bg-foreground px-7 py-3 text-xs font-semibold tracking-wide text-background shadow-[0_0_30px_-5px_rgba(255,255,255,0.35)] transition-all duration-300 hover:bg-foreground/90 hover:shadow-[0_0_40px_-3px_rgba(255,255,255,0.5)] sm:px-8 sm:py-3.5 sm:text-sm"
                 >
                   <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-black/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                   <Mail className="relative h-3.5 w-3.5 text-background transition-transform duration-300 group-hover:scale-110 sm:h-4 sm:w-4" />
