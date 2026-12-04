@@ -46,7 +46,7 @@ export function Hero() {
     <section
       id="top"
       ref={ref}
-      className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-5 pt-28 pb-20 sm:pt-36 sm:pb-28"
+      className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-5 pt-36 pb-20 sm:pb-28"
     >
       {/* floating glass shapes with pointer + scroll parallax (separated from CSS keyframe transform) */}
       <motion.div
