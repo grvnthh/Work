@@ -22,6 +22,7 @@ import {
   Search,
   Video,
   Image as ImageIcon,
+  FileText,
   ArrowLeft,
   ShieldCheck,
   AlertCircle,
@@ -31,7 +32,14 @@ import {
   Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { type PortfolioCanvasProject } from "@/data/portfolioProjects";
+import {
+  detectFileMediaType,
+  getDefaultDimensionsForMediaType,
+  isSupportedPortfolioFile,
+  resolveCanvasMediaType,
+  type PortfolioCanvasProject,
+  type PortfolioMediaType,
+} from "@/data/portfolioProjects";
 import {
   broadcastCanvasCmsUpdate,
   canUndoCmsAction,
@@ -47,7 +55,12 @@ import {
   readLocalCmsStore,
   uploadMediaFilesToCms,
 } from "@/lib/cms-storage";
-import { MediaImage, SilentAutoPlayVideo } from "@/components/MediaImage";
+import {
+  MediaImage,
+  PdfPreview,
+  PdfViewerModal,
+  SilentAutoPlayVideo,
+} from "@/components/MediaImage";
 
 const LEGACY_AUTH_STORAGE_KEY = "grvnth_cms_auth_token_v8";
 
@@ -98,8 +111,9 @@ export function PortfolioAdmin() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [mediaFilter, setMediaFilter] = useState<"all" | "video" | "image">("all");
+  const [mediaFilter, setMediaFilter] = useState<"all" | "video" | "image" | "pdf">("all");
   const [unmutedItemId, setUnmutedItemId] = useState<string | null>(null);
+  const [activePdfItem, setActivePdfItem] = useState<PortfolioCanvasProject | null>(null);
 
   // Drag & Drop Upload & Progress States
   const [isWindowFileDragging, setIsWindowFileDragging] = useState(false);
@@ -117,7 +131,7 @@ export function PortfolioAdmin() {
   const [isModalFileUploading, setIsModalFileUploading] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newYear, setNewYear] = useState(() => new Date().getFullYear().toString());
-  const [newMediaType, setNewMediaType] = useState<"image" | "video">("image");
+  const [newMediaType, setNewMediaType] = useState<PortfolioMediaType>("image");
   const [newMediaUrl, setNewMediaUrl] = useState("");
   const [newVideoUrl, setNewVideoUrl] = useState("");
   const [newExternalUrl, setNewExternalUrl] = useState("");
@@ -128,6 +142,7 @@ export function PortfolioAdmin() {
   const [editingItem, setEditingItem] = useState<PortfolioCanvasProject | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editYear, setEditYear] = useState("");
+  const [editMediaType, setEditMediaType] = useState<PortfolioMediaType>("image");
   const [editExternalUrl, setEditExternalUrl] = useState("");
   const [editWidth, setEditWidth] = useState(310);
   const [editHeight, setEditHeight] = useState(310);
@@ -156,15 +171,10 @@ export function PortfolioAdmin() {
 
   // High-speed streaming upload handler for 1 or multiple dropped/selected files
   const handleDirectDropFilesUpload = useCallback(async (fileList: FileList | File[]) => {
-    const validFiles = Array.from(fileList).filter(
-      (file) =>
-        file.type.startsWith("image/") ||
-        file.type.startsWith("video/") ||
-        /\.(png|jpe?g|webp|gif|svg|avif|mp4|webm|mov|m4v|mkv|avi)$/i.test(file.name),
-    );
+    const validFiles = Array.from(fileList).filter((file) => isSupportedPortfolioFile(file));
 
     if (validFiles.length === 0) {
-      toast.error("Please drop valid image or video files");
+      toast.error("Please drop valid image, video, or PDF files");
       return;
     }
 
@@ -232,6 +242,10 @@ export function PortfolioAdmin() {
   // Replace an existing card's media by dropping a file directly onto the card
   const handleReplaceCardMediaByDrop = useCallback(
     async (targetItem: PortfolioCanvasProject, file: File) => {
+      if (!isSupportedPortfolioFile(file)) {
+        toast.error("Please drop a valid image, video, or PDF file");
+        return;
+      }
       setSyncing(true);
       setUploadPercent(10);
       setUploadStatusText(`Replacing media for "${targetItem.title}"...`);
@@ -408,12 +422,20 @@ export function PortfolioAdmin() {
   };
 
   const processModalSelectedFile = async (file: File) => {
-    const isVideo =
-      file.type.startsWith("video/") || /\.(mp4|webm|mov|m4v|mkv|avi)$/i.test(file.name);
-    setNewMediaType(isVideo ? "video" : "image");
+    if (!isSupportedPortfolioFile(file)) {
+      toast.error("Please select a valid image, video, or PDF file");
+      return;
+    }
+    const detectedType = detectFileMediaType(file);
+    setNewMediaType(detectedType);
     const rawBase = file.name.replace(/\.[^/.]+$/, "");
-    const cleanDefaultTitle =
-      rawBase.replace(/[-_]+/g, " ").trim() || (isVideo ? "Studio Video" : "Studio Artwork");
+    const fallbackTitle =
+      detectedType === "video"
+        ? "Studio Video"
+        : detectedType === "pdf"
+          ? "Studio Document"
+          : "Studio Artwork";
+    const cleanDefaultTitle = rawBase.replace(/[-_]+/g, " ").trim() || fallbackTitle;
     if (!newTitle) {
       setNewTitle(cleanDefaultTitle.charAt(0).toUpperCase() + cleanDefaultTitle.slice(1));
     }
@@ -429,10 +451,9 @@ export function PortfolioAdmin() {
       });
       const desc = descriptors[0];
       if (desc) {
+        setNewMediaType(desc.mediaType);
         setNewMediaUrl(desc.url);
-        if (desc.mediaType === "video") {
-          setNewVideoUrl(desc.url);
-        }
+        setNewVideoUrl(desc.mediaType === "video" ? desc.url : "");
         setNewWidth(desc.width);
         setNewHeight(desc.height);
         if (!newTitle) {
@@ -481,9 +502,16 @@ export function PortfolioAdmin() {
       return;
     }
     if (!newMediaUrl.trim()) {
-      toast.error("Please provide an image or video file / URL");
+      toast.error("Please provide an image, video, or PDF file / URL");
       return;
     }
+
+    const trimmedUrl = newMediaUrl.trim();
+    const resolvedType =
+      newMediaType === "image"
+        ? resolveCanvasMediaType({ mediaType: newMediaType, imageUrl: trimmedUrl })
+        : newMediaType;
+    const defaults = getDefaultDimensionsForMediaType(resolvedType);
 
     setSyncing(true);
     const id = `item-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
@@ -492,12 +520,12 @@ export function PortfolioAdmin() {
       title: newTitle.trim() || "Untitled Work",
       description: "",
       year: newYear.trim() || new Date().getFullYear().toString(),
-      mediaType: newMediaType,
-      imageUrl: newMediaUrl.trim(),
-      videoUrl: newMediaType === "video" ? newVideoUrl.trim() || newMediaUrl.trim() : undefined,
+      mediaType: resolvedType,
+      imageUrl: trimmedUrl,
+      videoUrl: resolvedType === "video" ? newVideoUrl.trim() || trimmedUrl : undefined,
       externalUrl: newExternalUrl.trim() || undefined,
-      width: newWidth,
-      height: newHeight,
+      width: newWidth > 0 ? newWidth : defaults.width,
+      height: newHeight > 0 ? newHeight : defaults.height,
     };
 
     try {
@@ -523,6 +551,7 @@ export function PortfolioAdmin() {
     setEditingItem(item);
     setEditTitle(item.title);
     setEditYear(item.year || new Date().getFullYear().toString());
+    setEditMediaType(resolveCanvasMediaType(item));
     setEditExternalUrl(item.externalUrl || "");
     setEditWidth(item.width);
     setEditHeight(item.height);
@@ -537,6 +566,8 @@ export function PortfolioAdmin() {
       id: editingItem.id,
       title: editTitle,
       year: editYear,
+      mediaType: editMediaType,
+      videoUrl: editMediaType === "video" ? editingItem.videoUrl || editingItem.imageUrl : "",
       externalUrl: editExternalUrl,
       width: editWidth,
       height: editHeight,
@@ -624,8 +655,8 @@ export function PortfolioAdmin() {
 
   const filteredItems = useMemo(() => {
     return items.filter((item) => {
-      if (mediaFilter === "video" && item.mediaType !== "video") return false;
-      if (mediaFilter === "image" && item.mediaType === "video") return false;
+      const itemType = resolveCanvasMediaType(item);
+      if (mediaFilter !== "all" && itemType !== mediaFilter) return false;
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesTitle = item.title.toLowerCase().includes(q);
@@ -636,8 +667,18 @@ export function PortfolioAdmin() {
     });
   }, [items, mediaFilter, searchQuery]);
 
-  const videoCount = useMemo(() => items.filter((i) => i.mediaType === "video").length, [items]);
-  const imageCount = useMemo(() => items.filter((i) => i.mediaType !== "video").length, [items]);
+  const videoCount = useMemo(
+    () => items.filter((i) => resolveCanvasMediaType(i) === "video").length,
+    [items],
+  );
+  const pdfCount = useMemo(
+    () => items.filter((i) => resolveCanvasMediaType(i) === "pdf").length,
+    [items],
+  );
+  const imageCount = useMemo(
+    () => items.filter((i) => resolveCanvasMediaType(i) === "image").length,
+    [items],
+  );
 
   // SESSION CHECK SCREEN
   if (checkingAuth) {
@@ -748,8 +789,8 @@ export function PortfolioAdmin() {
               Drop Media Anywhere to Publish
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Release your videos or images anywhere on the screen to stream and publish them
-              immediately to the Showcase.
+              Release your videos, images, or PDFs anywhere on the screen to stream and publish
+              them immediately to the Showcase.
             </p>
           </div>
         </div>
@@ -844,11 +885,15 @@ export function PortfolioAdmin() {
 
           <div className="rounded-2xl border border-white/10 bg-neutral-900/50 p-4">
             <span className="text-[0.68rem] uppercase tracking-wider text-muted-foreground">
-              Graphics & Stills
+              Graphics &amp; PDFs
             </span>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-display text-2xl font-bold text-sky-400">{imageCount}</span>
-              <span className="text-xs text-muted-foreground">Active</span>
+              <span className="font-display text-2xl font-bold text-sky-400">
+                {imageCount + pdfCount}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {pdfCount > 0 ? `${imageCount} Img · ${pdfCount} PDF` : "Active"}
+              </span>
             </div>
           </div>
 
@@ -869,7 +914,7 @@ export function PortfolioAdmin() {
             ref={quickDropInputRef}
             type="file"
             multiple
-            accept="image/*,video/*"
+            accept="image/*,video/*,application/pdf,.pdf"
             onChange={handleQuickDropInputChange}
             className="hidden"
           />
@@ -915,7 +960,7 @@ export function PortfolioAdmin() {
                 <div>
                   <h2 className="font-display text-sm font-semibold text-foreground">
                     {uploadStatusText ||
-                      "Drag & Drop Videos or Images Here (Supports Multi-GB / 10-Hour Videos)"}
+                      "Drag & Drop Videos, Images, or PDFs Here (Multi-GB / Any Format)"}
                   </h2>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Zero-copy streaming starts playback immediately in 0ms while chunked upload
@@ -990,6 +1035,17 @@ export function PortfolioAdmin() {
               >
                 <ImageIcon className="h-3 w-3" /> Graphics ({imageCount})
               </button>
+              <button
+                type="button"
+                onClick={() => setMediaFilter("pdf")}
+                className={`flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                  mediaFilter === "pdf"
+                    ? "bg-white text-black"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <FileText className="h-3 w-3" /> PDFs ({pdfCount})
+              </button>
             </div>
 
             {items.length > 0 && (
@@ -1020,14 +1076,16 @@ export function PortfolioAdmin() {
               Your Showcase is currently empty.
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Drag and drop videos or images into the box above (or click &quot;Add Media&quot;) to
-              publish your first item.
+              Drag and drop videos, images, or PDFs into the box above (or click &quot;Add
+              Media&quot;) to publish your first item.
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {filteredItems.map((project, index) => {
-              const isVid = project.mediaType === "video" || Boolean(project.videoUrl);
+              const itemType = resolveCanvasMediaType(project);
+              const isVid = itemType === "video";
+              const isPdf = itemType === "pdf";
               const isSoundOn = unmutedItemId === project.id;
               const isBeingDragged = draggedCardId === project.id;
               const isDragTarget = dragOverCardId === project.id && draggedCardId !== project.id;
@@ -1066,13 +1124,20 @@ export function PortfolioAdmin() {
                     </div>
                   )}
 
-                  {/* Inline Autoplay Video / Image Preview (No preview modal, only Sound toggle) */}
+                  {/* Inline Autoplay Video / Image / PDF Preview */}
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/85">
                     {isVid ? (
                       <SilentAutoPlayVideo
                         src={project.videoUrl || project.imageUrl}
                         soundEnabled={isSoundOn}
                         className="h-full w-full object-cover"
+                      />
+                    ) : isPdf ? (
+                      <PdfPreview
+                        src={project.imageUrl}
+                        alt={project.title}
+                        maxRenderWidth={480}
+                        className="h-full w-full"
                       />
                     ) : (
                       <MediaImage
@@ -1087,7 +1152,7 @@ export function PortfolioAdmin() {
                     <div className="absolute left-2.5 top-2.5 z-10 flex items-center gap-1.5 rounded-md bg-black/75 px-2 py-0.5 text-[0.65rem] font-medium text-white backdrop-blur-md">
                       <span className="font-mono text-white/60">#{index + 1}</span>
                       <span>·</span>
-                      <span>{isVid ? "Video" : "Graphic"}</span>
+                      <span>{isVid ? "Video" : isPdf ? "PDF" : "Graphic"}</span>
                     </div>
 
                     {/* Drag Handle */}
@@ -1097,6 +1162,21 @@ export function PortfolioAdmin() {
                     >
                       <GripVertical className="h-3.5 w-3.5" />
                     </div>
+
+                    {/* Preview Button on PDFs */}
+                    {isPdf && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActivePdfItem(project);
+                        }}
+                        className="absolute bottom-2.5 right-2.5 z-20 flex items-center gap-1 rounded-lg border border-white/15 bg-black/75 px-2.5 py-1 text-[0.68rem] font-medium text-white/90 backdrop-blur-md transition-colors hover:border-white/40"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-white/75" />
+                        <span>View PDF</span>
+                      </button>
+                    )}
 
                     {/* Direct Sound Toggle Button on Videos */}
                     {isVid && (
@@ -1175,19 +1255,20 @@ export function PortfolioAdmin() {
           <div className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl border border-white/15 bg-neutral-900 p-5 shadow-2xl sm:p-6">
             <h2 className="font-display text-xl font-bold text-foreground">Add Showcase Item</h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Drag & drop a video or image below, browse your computer, or paste a direct URL.
+              Drag &amp; drop a video, image, or PDF below, browse your computer, or paste a direct
+              URL.
             </p>
 
             <form onSubmit={handleCreateItem} className="mt-5 space-y-4">
               <div>
                 <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
-                  Media File (Drag & Drop or Click)
+                  Media File (Drag &amp; Drop or Click)
                 </label>
                 <input
                   ref={fileInputRef}
                   type="file"
                   multiple
-                  accept="image/*,video/*"
+                  accept="image/*,video/*,application/pdf,.pdf"
                   onChange={handleFileUpload}
                   className="hidden"
                 />
@@ -1227,7 +1308,7 @@ export function PortfolioAdmin() {
                   }`}
                 >
                   <UploadCloud className="h-5 w-5 text-emerald-400" />
-                  <span>Drag & Drop Video(s) or Image(s) Here, or Click to Browse</span>
+                  <span>Drag &amp; Drop Video(s), Image(s), or PDF(s) Here, or Click to Browse</span>
                 </div>
                 {uploadPercent !== null && (
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -1249,8 +1330,18 @@ export function PortfolioAdmin() {
                 <input
                   type="text"
                   value={newMediaUrl}
-                  onChange={(e) => setNewMediaUrl(e.target.value)}
-                  placeholder="https://... (image or video URL)"
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setNewMediaUrl(val);
+                    const inferred = resolveCanvasMediaType({ imageUrl: val });
+                    if (inferred === "pdf" || inferred === "video") {
+                      setNewMediaType(inferred);
+                      const defaults = getDefaultDimensionsForMediaType(inferred);
+                      setNewWidth(defaults.width);
+                      setNewHeight(defaults.height);
+                    }
+                  }}
+                  placeholder="https://... (image, video, or PDF URL)"
                   className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                 />
               </div>
@@ -1290,13 +1381,20 @@ export function PortfolioAdmin() {
                   </label>
                   <select
                     value={newMediaType}
-                    onChange={(e) =>
-                      setNewMediaType(e.target.value === "video" ? "video" : "image")
-                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const nextType: PortfolioMediaType =
+                        val === "video" ? "video" : val === "pdf" ? "pdf" : "image";
+                      setNewMediaType(nextType);
+                      const defaults = getDefaultDimensionsForMediaType(nextType);
+                      setNewWidth(defaults.width);
+                      setNewHeight(defaults.height);
+                    }}
                     className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
                   >
                     <option value="image">Graphic / Image</option>
                     <option value="video">Video (Autoplay + Sound Option)</option>
+                    <option value="pdf">PDF Document</option>
                   </select>
                 </div>
                 <div>
@@ -1414,6 +1512,24 @@ export function PortfolioAdmin() {
                 </div>
               </div>
 
+              <div>
+                <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
+                  Media Type
+                </label>
+                <select
+                  value={editMediaType}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEditMediaType(val === "video" ? "video" : val === "pdf" ? "pdf" : "image");
+                  }}
+                  className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
+                >
+                  <option value="image">Graphic / Image</option>
+                  <option value="video">Video</option>
+                  <option value="pdf">PDF Document</option>
+                </select>
+              </div>
+
               <div className="mt-6 flex items-center justify-end gap-3 pt-3">
                 <button
                   type="button"
@@ -1434,6 +1550,12 @@ export function PortfolioAdmin() {
           </div>
         </div>
       )}
+
+      <PdfViewerModal
+        src={activePdfItem?.imageUrl ?? null}
+        title={activePdfItem?.title}
+        onClose={() => setActivePdfItem(null)}
+      />
     </div>
   );
 }

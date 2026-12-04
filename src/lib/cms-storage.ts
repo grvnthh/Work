@@ -1,15 +1,19 @@
 import {
   CANVAS_DIMENSIONS,
   computeAspectDimensions,
+  detectFileMediaType,
   doesRectOverlapAny,
   expandCanvasProjects,
   findRandomCanvasPosition,
+  getDefaultDimensionsForMediaType,
   PORTFOLIO_CANVAS_PROJECTS,
+  resolveCanvasMediaType,
   resolveNonOverlappingProjects,
   type CanvasExtraMediaItem,
   type CanvasRect,
   type PortfolioCanvasProject,
   type PortfolioCanvasProjectInput,
+  type PortfolioMediaType,
 } from "@/data/portfolioProjects";
 
 export interface CanvasCmsStoreData {
@@ -30,7 +34,7 @@ export interface ResolvedCanvasCmsState {
 
 export interface UploadedMediaDescriptor {
   url: string;
-  mediaType: "image" | "video";
+  mediaType: PortfolioMediaType;
   title: string;
   width: number;
   height: number;
@@ -864,6 +868,21 @@ async function readIdbStoreBackup(): Promise<CanvasCmsStoreData | null> {
   });
 }
 
+function inferCmsContentType(blob: Blob, keyOrName: string): string {
+  if (blob.type && blob.type !== "application/octet-stream") {
+    return blob.type;
+  }
+  const lower = keyOrName.toLowerCase();
+  if (lower.endsWith(".pdf")) return "application/pdf";
+  if (lower.endsWith(".mp4") || lower.endsWith(".m4v")) return "video/mp4";
+  if (lower.endsWith(".webm")) return "video/webm";
+  if (lower.endsWith(".mov")) return "video/quicktime";
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".webp")) return "image/webp";
+  return "application/octet-stream";
+}
+
 async function uploadMediaBlobToSupabaseCloud(
   key: string,
   blob: Blob,
@@ -881,7 +900,7 @@ async function uploadMediaBlobToSupabaseCloud(
       const uploaded = await uploadBlobToSupabaseRest(
         storagePath,
         blob,
-        blob.type || "application/octet-stream",
+        inferCmsContentType(blob, key),
         onProgress,
       );
       if (!uploaded) {
@@ -1261,24 +1280,64 @@ export function reportUnavailableCmsMedia(_failedUrl?: string | null): void {
   // Never auto-delete CMS items when a media element encounters a transient load error.
 }
 
+async function measurePdfFileAspectDimensions(
+  file: File,
+  baseSize = 310,
+): Promise<{ width: number; height: number }> {
+  const fallback = getDefaultDimensionsForMediaType("pdf");
+  try {
+    const chunkLen = 65536;
+    const headText = await file.slice(0, chunkLen).text();
+    const tailText =
+      file.size > chunkLen ? await file.slice(Math.max(0, file.size - chunkLen)).text() : "";
+    const sample = `${headText}\n${tailText}`;
+    const boxMatch = sample.match(
+      /\/(?:CropBox|MediaBox)\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/,
+    );
+    if (!boxMatch) return fallback;
+
+    const x1 = parseFloat(boxMatch[1]);
+    const y1 = parseFloat(boxMatch[2]);
+    const x2 = parseFloat(boxMatch[3]);
+    const y2 = parseFloat(boxMatch[4]);
+    let rawW = Math.abs(x2 - x1);
+    let rawH = Math.abs(y2 - y1);
+    if (!Number.isFinite(rawW) || !Number.isFinite(rawH) || rawW <= 0 || rawH <= 0) {
+      return fallback;
+    }
+
+    const rotateMatch = sample.match(/\/Rotate\s+(90|270)\b/);
+    if (rotateMatch) {
+      [rawW, rawH] = [rawH, rawW];
+    }
+    return computeAspectDimensions(rawW, rawH, baseSize);
+  } catch {
+    return fallback;
+  }
+}
+
 /**
- * Measures natural aspect ratio of a File (image or video) in the browser
+ * Measures natural aspect ratio of a File (image, video, or PDF) in the browser
  * and returns dimensions preserving 100% original aspect ratio.
  */
 export async function measureFileCanvasDimensions(
   file: File,
   baseSize = 310,
-): Promise<{ width: number; height: number; isVideo: boolean }> {
-  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const isVideo =
-    file.type.startsWith("video/") ||
-    ["mp4", "webm", "mov", "m4v", "mkv", "avi", "ogg", "ogv"].includes(ext);
+): Promise<{ width: number; height: number; isVideo: boolean; mediaType: PortfolioMediaType }> {
+  const mediaType = detectFileMediaType(file);
+  const isVideo = mediaType === "video";
+  if (mediaType === "pdf") {
+    const dims = await measurePdfFileAspectDimensions(file, baseSize);
+    return { ...dims, isVideo: false, mediaType: "pdf" };
+  }
+
+  const defaults = getDefaultDimensionsForMediaType(mediaType);
   const objectUrl = URL.createObjectURL(file);
 
   try {
     const dims = await new Promise<{ width: number; height: number }>((resolve) => {
       const timeout = window.setTimeout(() => {
-        resolve(isVideo ? { width: 270, height: 380 } : { width: 310, height: 310 });
+        resolve(defaults);
       }, 1500);
 
       if (isVideo) {
@@ -1298,7 +1357,7 @@ export async function measureFileCanvasDimensions(
         };
         tempVideo.onerror = () => {
           window.clearTimeout(timeout);
-          resolve({ width: 270, height: 380 });
+          resolve(defaults);
         };
         tempVideo.src = objectUrl;
       } else {
@@ -1315,13 +1374,13 @@ export async function measureFileCanvasDimensions(
         };
         tempImg.onerror = () => {
           window.clearTimeout(timeout);
-          resolve({ width: 310, height: 310 });
+          resolve(defaults);
         };
         tempImg.src = objectUrl;
       }
     });
 
-    return { ...dims, isVideo };
+    return { ...dims, isVideo, mediaType };
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
@@ -1332,13 +1391,18 @@ export async function measureFileCanvasDimensions(
  */
 export async function measureUrlCanvasDimensions(
   url: string,
-  mediaType: "image" | "video",
+  mediaType: PortfolioMediaType,
   baseSize = 310,
 ): Promise<{ width: number; height: number }> {
+  const defaults = getDefaultDimensionsForMediaType(mediaType);
+  if (mediaType === "pdf") {
+    return defaults;
+  }
+
   const normalizedUrl = normalizeCmsMediaUrl(url);
   return new Promise((resolve) => {
     const timeout = window.setTimeout(() => {
-      resolve(mediaType === "video" ? { width: 270, height: 380 } : { width: 310, height: 310 });
+      resolve(defaults);
     }, 2000);
 
     if (mediaType === "video") {
@@ -1358,7 +1422,7 @@ export async function measureUrlCanvasDimensions(
       };
       tempVideo.onerror = () => {
         window.clearTimeout(timeout);
-        resolve({ width: 270, height: 380 });
+        resolve(defaults);
       };
       tempVideo.src = normalizedUrl;
     } else {
@@ -1375,7 +1439,7 @@ export async function measureUrlCanvasDimensions(
       };
       tempImg.onerror = () => {
         window.clearTimeout(timeout);
-        resolve({ width: 310, height: 310 });
+        resolve(defaults);
       };
       tempImg.src = normalizedUrl;
     }
@@ -1390,6 +1454,7 @@ async function streamFileToServerWithChunks(
   onProgress?: (percent: number, statusText: string) => void,
 ): Promise<string | null> {
   const totalBytes = file.size;
+  const contentType = inferCmsContentType(file, file.name);
   if (totalBytes <= STREAM_CHUNK_SIZE_BYTES) {
     onProgress?.(25, `Streaming ${file.name}...`);
     const res = await fetch(
@@ -1398,7 +1463,7 @@ async function streamFileToServerWithChunks(
         method: "POST",
         headers: {
           "x-file-name": encodeURIComponent(file.name),
-          "x-file-type": file.type || "application/octet-stream",
+          "x-file-type": contentType,
         },
         body: file,
       },
@@ -1420,7 +1485,7 @@ async function streamFileToServerWithChunks(
   for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
     const start = chunkIndex * STREAM_CHUNK_SIZE_BYTES;
     const end = Math.min(totalBytes, start + STREAM_CHUNK_SIZE_BYTES);
-    const chunkBlob = file.slice(start, end, file.type || "application/octet-stream");
+    const chunkBlob = file.slice(start, end, contentType);
     const pct = Math.min(99, Math.round(((chunkIndex + 0.5) / totalChunks) * 100));
     onProgress?.(pct, `Streaming ${file.name} (${pct}%)...`);
 
@@ -1430,7 +1495,7 @@ async function streamFileToServerWithChunks(
         method: "POST",
         headers: {
           "x-file-name": encodeURIComponent(file.name),
-          "x-file-type": file.type || "application/octet-stream",
+          "x-file-type": contentType,
         },
         body: chunkBlob,
       },
@@ -1453,9 +1518,9 @@ async function streamFileToServerWithChunks(
 }
 
 /**
- * Instant zero-lag uploader for images and videos of any size:
+ * Instant zero-lag uploader for images, videos, and PDFs of any size:
  * 1. Registers a zero-copy native `URL.createObjectURL(file)` in `objectUrlCache` in 0ms
- *    so the Showcase and CMS autoplay the video or render the image immediately with 0 RAM overhead.
+ *    so the Showcase and CMS preview immediately with 0 RAM overhead.
  * 2. Persists to IndexedDB asynchronously and uploads to Supabase Cloud with live byte progress
  *    (falling back to 2 MB server chunks if needed).
  */
@@ -1488,18 +1553,21 @@ export async function uploadMediaFilesToCms(
   const uploadSingleFile = async (index: number) => {
     const file = files[index];
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    const isVideo =
-      file.type.startsWith("video/") ||
-      ["mp4", "webm", "mov", "m4v", "mkv", "avi", "ogg", "ogv"].includes(ext);
-    const dims = measuredList[index] ?? {
-      width: isVideo ? 270 : 310,
-      height: isVideo ? 380 : 310,
-    };
+    const mediaType = detectFileMediaType(file);
+    const defaults = getDefaultDimensionsForMediaType(mediaType);
+    const dims = measuredList[index] ?? defaults;
 
-    const safeExt = ext.replace(/[^a-z0-9]/g, "") || (isVideo ? "mp4" : "png");
+    const safeExt =
+      ext.replace(/[^a-z0-9]/g, "") ||
+      (mediaType === "video" ? "mp4" : mediaType === "pdf" ? "pdf" : "png");
     const rawBase = file.name.replace(/\.[^/.]+$/, "");
     const cleanTitle =
-      rawBase.replace(/[-_]+/g, " ").trim() || (isVideo ? "Studio Video" : "Studio Artwork");
+      rawBase.replace(/[-_]+/g, " ").trim() ||
+      (mediaType === "video"
+        ? "Studio Video"
+        : mediaType === "pdf"
+          ? "Studio Document"
+          : "Studio Artwork");
     const safeSlug =
       rawBase
         .toLowerCase()
@@ -1509,7 +1577,7 @@ export async function uploadMediaFilesToCms(
 
     const localKey = `cms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${safeSlug}.${safeExt}`;
 
-    // 1. Zero-copy 0ms local object URL registration so playback starts immediately
+    // 1. Zero-copy 0ms local object URL registration so playback/preview starts immediately
     const instantMemUrl = URL.createObjectURL(file);
     objectUrlCache.set(localKey, instantMemUrl);
 
@@ -1562,7 +1630,7 @@ export async function uploadMediaFilesToCms(
 
     results[index] = {
       url: finalUrl,
-      mediaType: isVideo ? "video" : "image",
+      mediaType,
       title: cleanTitle,
       width: dims.width,
       height: dims.height,
@@ -1962,17 +2030,11 @@ export function mutateAddCanvasItems(
   let newestId: string | undefined;
 
   for (const raw of itemsToAdd) {
-    const mediaType: "image" | "video" =
-      raw.mediaType === "video" ||
-      Boolean(raw.videoUrl) ||
-      /\.(mp4|webm|mov|m4v|mkv|avi|ogg|ogv)(?:[?#]|$)/i.test(raw.imageUrl || "")
-        ? "video"
-        : "image";
+    const mediaType = resolveCanvasMediaType(raw);
+    const defaults = getDefaultDimensionsForMediaType(mediaType);
 
-    const width =
-      raw.width && raw.width > 0 ? Math.round(raw.width) : mediaType === "video" ? 270 : 310;
-    const height =
-      raw.height && raw.height > 0 ? Math.round(raw.height) : mediaType === "video" ? 380 : 310;
+    const width = raw.width && raw.width > 0 ? Math.round(raw.width) : defaults.width;
+    const height = raw.height && raw.height > 0 ? Math.round(raw.height) : defaults.height;
 
     const pos =
       typeof raw.canvasX === "number" && typeof raw.canvasY === "number"
@@ -1989,10 +2051,9 @@ export function mutateAddCanvasItems(
     const resolvedExtra: CanvasExtraMediaItem[] = [];
     if (raw.extraMedia && raw.extraMedia.length > 0) {
       for (const extra of raw.extraMedia) {
-        const eWidth =
-          extra.width > 0 ? Math.round(extra.width) : extra.mediaType === "video" ? 270 : 310;
-        const eHeight =
-          extra.height > 0 ? Math.round(extra.height) : extra.mediaType === "video" ? 380 : 310;
+        const extraDefaults = getDefaultDimensionsForMediaType(extra.mediaType);
+        const eWidth = extra.width > 0 ? Math.round(extra.width) : extraDefaults.width;
+        const eHeight = extra.height > 0 ? Math.round(extra.height) : extraDefaults.height;
         const ePos =
           typeof extra.canvasX === "number" &&
           typeof extra.canvasY === "number" &&
@@ -2110,7 +2171,7 @@ export function mutateUpdateCanvasItem(payload: {
   externalUrl?: string;
   imageUrl?: string;
   videoUrl?: string;
-  mediaType?: "image" | "video";
+  mediaType?: PortfolioMediaType;
   width?: number;
   height?: number;
   canvasX?: number;
@@ -2174,7 +2235,7 @@ export function mutateAddMediaToCanvasItem(payload: {
   itemId: string;
   media: Array<{
     title?: string;
-    mediaType: "image" | "video";
+    mediaType: PortfolioMediaType;
     url: string;
     width?: number;
     height?: number;
@@ -2185,10 +2246,9 @@ export function mutateAddMediaToCanvasItem(payload: {
   const occupiedRects = getAllOccupiedRects(currentItems);
 
   const newExtras: CanvasExtraMediaItem[] = payload.media.map((m) => {
-    const width =
-      m.width && m.width > 0 ? Math.round(m.width) : m.mediaType === "video" ? 270 : 310;
-    const height =
-      m.height && m.height > 0 ? Math.round(m.height) : m.mediaType === "video" ? 380 : 310;
+    const defaults = getDefaultDimensionsForMediaType(m.mediaType);
+    const width = m.width && m.width > 0 ? Math.round(m.width) : defaults.width;
+    const height = m.height && m.height > 0 ? Math.round(m.height) : defaults.height;
     const pos = findDistinctRandomCanvasPosition(occupiedRects, width, height, undefined, true);
     occupiedRects.push({
       canvasX: pos.canvasX,

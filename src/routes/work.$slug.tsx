@@ -1,5 +1,14 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { isVideoSource, MediaImage, SilentAutoPlayVideo } from "@/components/MediaImage";
+import { FileText } from "lucide-react";
+import { useState } from "react";
+import {
+  isPdfSource,
+  isVideoSource,
+  MediaImage,
+  PdfPreview,
+  PdfViewerModal,
+  SilentAutoPlayVideo,
+} from "@/components/MediaImage";
 import { Button } from "@/components/ui/button";
 import { getRequestOrigin } from "@/lib/origin.functions";
 import { getPublishedPortfolio } from "@/lib/portfolio.functions";
@@ -132,6 +141,7 @@ function WorkError(_props: { error: unknown; reset: () => void }) {
 
 function WorkSectionPage() {
   const { section, projects } = Route.useLoaderData();
+  const [activePdf, setActivePdf] = useState<{ src: string; title: string } | null>(null);
   return (
     <main className="min-h-screen bg-background px-5 pb-24 pt-28 text-foreground sm:pt-36">
       <div className="mx-auto max-w-6xl">
@@ -166,6 +176,25 @@ function WorkSectionPage() {
                         alt={`${project.title} video`}
                         className="block h-auto w-full object-contain"
                       />
+                    ) : isPdfSource(project.media_paths[0]) ? (
+                      <div
+                        onClick={() =>
+                          setActivePdf({ src: project.media_paths[0], title: project.title })
+                        }
+                        className="group relative cursor-pointer"
+                      >
+                        <PdfPreview
+                          src={project.media_paths[0]}
+                          alt={`${project.title} PDF`}
+                          className="block w-full"
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-end bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5">
+                          <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/75 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
+                            <FileText className="h-3.5 w-3.5" />
+                            View PDF
+                          </span>
+                        </div>
+                      </div>
                     ) : (
                       <MediaImage
                         src={project.media_paths[0]}
@@ -209,6 +238,11 @@ function WorkSectionPage() {
           </p>
         )}
       </div>
+      <PdfViewerModal
+        src={activePdf?.src ?? null}
+        title={activePdf?.title}
+        onClose={() => setActivePdf(null)}
+      />
     </main>
   );
 }

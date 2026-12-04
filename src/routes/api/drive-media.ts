@@ -2,6 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  detectFileMediaType,
+  type PortfolioMediaType,
+} from "@/data/portfolioProjects";
+import {
   buildResolvedCanvasItemsFromStore,
   extractMediaKeyFromUrl,
   getCmsKeySuffix,
@@ -326,6 +330,36 @@ export function writeServerCanvasCmsStore(store: CanvasCmsStoreData): CanvasCmsS
     console.warn("[Canvas CMS] Memory fallback active (disk write skipped):", err);
   }
   return next;
+}
+
+function resolveUploadedMime(rawType: string, safeExt: string): string {
+  if (rawType && rawType !== "application/octet-stream") {
+    return rawType;
+  }
+  return getMimeTypeFromExt(safeExt);
+}
+
+function buildCmsUploadMeta(fileName: string, rawType: string) {
+  const origExt = path.extname(fileName).toLowerCase();
+  const mediaType = detectFileMediaType({ name: fileName, type: rawType });
+  const defaultExt = mediaType === "video" ? ".mp4" : mediaType === "pdf" ? ".pdf" : ".png";
+  const safeExt = origExt.replace(/[^.a-z0-9]/g, "") || defaultExt;
+  const rawBase = path.basename(fileName, origExt);
+  const fallbackTitle =
+    mediaType === "video"
+      ? "Studio Video"
+      : mediaType === "pdf"
+        ? "Studio Document"
+        : "Studio Artwork";
+  const cleanTitle = rawBase.replace(/[-_]+/g, " ").trim() || fallbackTitle;
+  const safeSlug =
+    rawBase
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 42) || "media";
+  const resolvedMime = resolveUploadedMime(rawType, safeExt);
+  return { mediaType, safeExt, cleanTitle, safeSlug, resolvedMime };
 }
 
 function getMimeTypeFromExt(ext: string): string {
@@ -1183,20 +1217,10 @@ export const Route = createFileRoute("/api/drive-media")({
 
             const cmsMediaDir = path.resolve(process.cwd(), "data", "cms-media");
 
-            const isVideo =
-              fileType.startsWith("video/") ||
-              [".mp4", ".webm", ".mov", ".m4v", ".mkv", ".avi", ".ogg", ".ogv"].includes(origExt);
-            const safeExt = origExt.replace(/[^.a-z0-9]/g, "") || (isVideo ? ".mp4" : ".png");
-            const rawBase = path.basename(rawStreamFileName, origExt);
-            const cleanTitle =
-              rawBase.replace(/[-_]+/g, " ").trim() ||
-              (isVideo ? "Studio Video" : "Studio Artwork");
-            const safeSlug =
-              rawBase
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, "-")
-                .replace(/^-+|-+$/g, "")
-                .slice(0, 42) || "media";
+            const { mediaType, safeExt, cleanTitle, safeSlug, resolvedMime } = buildCmsUploadMeta(
+              rawStreamFileName,
+              fileType,
+            );
 
             const safeUploadId = uploadId
               ? uploadId.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 36)
@@ -1204,7 +1228,6 @@ export const Route = createFileRoute("/api/drive-media")({
             const uniqueName = requestedLocalKey
               ? path.basename(requestedLocalKey)
               : `cms-${safeUploadId}-${safeSlug}${safeExt}`;
-            const resolvedMime = fileType || getMimeTypeFromExt(safeExt);
             const targetFilePath = path.join(cmsMediaDir, uniqueName);
 
             if (isChunked) {
@@ -1281,7 +1304,7 @@ export const Route = createFileRoute("/api/drive-media")({
                     filename: uniqueName,
                     url:
                       cloudSignedUrl || `/api/drive-media?local=${encodeURIComponent(uniqueName)}`,
-                    mediaType: isVideo ? "video" : "image",
+                    mediaType,
                     mimeType: resolvedMime,
                     title: cleanTitle,
                   },
@@ -1314,7 +1337,7 @@ export const Route = createFileRoute("/api/drive-media")({
                 {
                   filename: uniqueName,
                   url: cloudSignedUrl || `/api/drive-media?local=${encodeURIComponent(uniqueName)}`,
-                  mediaType: isVideo ? "video" : "image",
+                  mediaType,
                   mimeType: resolvedMime,
                   title: cleanTitle,
                 },
@@ -1400,33 +1423,21 @@ export const Route = createFileRoute("/api/drive-media")({
           const uploaded: Array<{
             filename: string;
             url: string;
-            mediaType: "image" | "video";
+            mediaType: PortfolioMediaType;
             mimeType: string;
             title: string;
           }> = [];
 
           for (const file of rawFiles) {
-            const origExt = path.extname(file.name).toLowerCase();
-            const isVideo =
-              file.type.startsWith("video/") ||
-              [".mp4", ".webm", ".mov", ".m4v", ".mkv", ".avi", ".ogg", ".ogv"].includes(origExt);
-            const safeExt = origExt.replace(/[^.a-z0-9]/g, "") || (isVideo ? ".mp4" : ".png");
-            const rawBase = path.basename(file.name, origExt);
-            const cleanTitle =
-              rawBase.replace(/[-_]+/g, " ").trim() ||
-              (isVideo ? "Studio Video" : "Studio Artwork");
-            const safeSlug =
-              rawBase
-                .toLowerCase()
-                .replace(/[^a-z0-9]+/g, "-")
-                .replace(/^-+|-+$/g, "")
-                .slice(0, 42) || "media";
+            const { mediaType, safeExt, cleanTitle, safeSlug, resolvedMime } = buildCmsUploadMeta(
+              file.name,
+              file.type || "",
+            );
 
             const uniqueName =
               requestedLocalKey && rawFiles.length === 1
                 ? path.basename(requestedLocalKey)
                 : `cms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}-${safeSlug}${safeExt}`;
-            const resolvedMime = file.type || getMimeTypeFromExt(safeExt);
             const savedCmsBuffer = await saveStreamOrBuffer(
               file.stream(),
               [path.join(cmsMediaDir, uniqueName)],
@@ -1448,7 +1459,7 @@ export const Route = createFileRoute("/api/drive-media")({
             uploaded.push({
               filename: uniqueName,
               url: cloudSignedUrl || `/api/drive-media?local=${encodeURIComponent(uniqueName)}`,
-              mediaType: isVideo ? "video" : "image",
+              mediaType,
               mimeType: resolvedMime,
               title: cleanTitle,
             });

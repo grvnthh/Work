@@ -1,8 +1,20 @@
-import { Volume2, VolumeX, ExternalLink } from "lucide-react";
+import { Volume2, VolumeX, ExternalLink, FileText } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
-import { isVideoSource, MediaImage, SilentAutoPlayVideo } from "@/components/MediaImage";
+import {
+  isPdfSource,
+  isVideoSource,
+  MediaImage,
+  PdfPreview,
+  PdfViewerModal,
+  SilentAutoPlayVideo,
+} from "@/components/MediaImage";
 import { Reveal } from "@/components/Reveal";
-import { expandCanvasProjects, type PortfolioCanvasProject } from "@/data/portfolioProjects";
+import {
+  expandCanvasProjects,
+  getDefaultDimensionsForMediaType,
+  resolveCanvasMediaType,
+  type PortfolioCanvasProject,
+} from "@/data/portfolioProjects";
 import {
   buildResolvedCanvasItemsFromStore,
   loadSynchronizedCmsState,
@@ -19,18 +31,48 @@ function isProjectVideo(project: PortfolioCanvasProject): boolean {
   return project.mediaType === "video" || Boolean(resolveProjectVideoUrl(project));
 }
 
+function isProjectPdf(project: PortfolioCanvasProject): boolean {
+  return !isProjectVideo(project) && (project.mediaType === "pdf" || isPdfSource(project.imageUrl));
+}
+
 interface ShowcaseItemCardProps {
   project: PortfolioCanvasProject;
   isSoundOn: boolean;
   onToggleSound: (id: string) => void;
+  onOpenPdf: (project: PortfolioCanvasProject) => void;
 }
 
 const ShowcaseItemCard = memo(
-  function ShowcaseItemCard({ project, isSoundOn, onToggleSound }: ShowcaseItemCardProps) {
+  function ShowcaseItemCard({
+    project,
+    isSoundOn,
+    onToggleSound,
+    onOpenPdf,
+  }: ShowcaseItemCardProps) {
     const videoSrc = resolveProjectVideoUrl(project);
     const isVideo = isProjectVideo(project);
-    const safeWidth = project.width > 0 ? project.width : isVideo ? 270 : 310;
-    const safeHeight = project.height > 0 ? project.height : isVideo ? 380 : 310;
+    const isPdf = isProjectPdf(project);
+    const defaults = getDefaultDimensionsForMediaType(resolveCanvasMediaType(project));
+    const safeWidth = project.width > 0 ? project.width : defaults.width;
+    const safeHeight = project.height > 0 ? project.height : defaults.height;
+    const [pdfPages, setPdfPages] = useState(1);
+    const [detectedPdfRatio, setDetectedPdfRatio] = useState<number | null>(null);
+
+    useEffect(() => {
+      setPdfPages(1);
+      setDetectedPdfRatio(null);
+    }, [project.imageUrl]);
+
+    const hasDefaultPdfDimensions =
+      (project.width === 270 && project.height === 360) ||
+      (project.width === 310 && project.height === 310) ||
+      project.width <= 0 ||
+      project.height <= 0;
+
+    const aspectRatioValue =
+      isPdf && detectedPdfRatio && hasDefaultPdfDimensions
+        ? `${detectedPdfRatio}`
+        : `${safeWidth} / ${safeHeight}`;
 
     return (
       <article
@@ -38,14 +80,20 @@ const ShowcaseItemCard = memo(
           transform: "translateZ(0)",
           backfaceVisibility: "hidden",
         }}
-        onClick={isVideo ? () => onToggleSound(project.id) : undefined}
+        onClick={
+          isPdf
+            ? () => onOpenPdf(project)
+            : isVideo
+              ? () => onToggleSound(project.id)
+              : undefined
+        }
         className={`group relative mb-6 break-inside-avoid overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 transition-colors duration-200 hover:border-white/25 ${
-          isVideo ? "cursor-pointer" : ""
+          isVideo || isPdf ? "cursor-pointer" : ""
         }`}
       >
         <div
           style={{
-            aspectRatio: `${safeWidth} / ${safeHeight}`,
+            aspectRatio: aspectRatioValue,
           }}
           className="relative w-full overflow-hidden bg-neutral-950"
         >
@@ -56,6 +104,16 @@ const ShowcaseItemCard = memo(
               soundEnabled={isSoundOn}
               className="h-full w-full object-cover"
             />
+          ) : isPdf ? (
+            <PdfPreview
+              src={project.imageUrl}
+              alt={project.title}
+              onDocumentLoad={(info) => {
+                setPdfPages(info.numPages);
+                setDetectedPdfRatio(info.aspectRatio);
+              }}
+              className="h-full w-full"
+            />
           ) : (
             <MediaImage
               src={project.imageUrl}
@@ -65,7 +123,7 @@ const ShowcaseItemCard = memo(
             />
           )}
 
-          {(isVideo || project.externalUrl) && (
+          {(isVideo || isPdf || project.externalUrl) && (
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-end gap-3 bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3.5 sm:p-4">
               <div className="pointer-events-auto flex shrink-0 items-center gap-2">
                 {project.externalUrl && (
@@ -80,6 +138,21 @@ const ShowcaseItemCard = memo(
                   >
                     <ExternalLink className="h-4 w-4" />
                   </a>
+                )}
+
+                {isPdf && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenPdf(project);
+                    }}
+                    aria-label="View PDF document"
+                    className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/15 bg-black/75 px-3 py-2 text-xs font-medium text-white/90 backdrop-blur-md transition-all hover:border-white/40 hover:bg-black/90"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-white/75" />
+                    <span>{pdfPages > 1 ? `View PDF (${pdfPages}p)` : "View PDF"}</span>
+                  </button>
                 )}
 
                 {isVideo && (
@@ -119,6 +192,7 @@ const ShowcaseItemCard = memo(
   (prev, next) =>
     prev.isSoundOn === next.isSoundOn &&
     prev.onToggleSound === next.onToggleSound &&
+    prev.onOpenPdf === next.onOpenPdf &&
     prev.project.id === next.project.id &&
     prev.project.imageUrl === next.project.imageUrl &&
     prev.project.videoUrl === next.project.videoUrl &&
@@ -154,8 +228,9 @@ export function Showcase() {
   const [cmsProjects, setCmsProjects] = useState<PortfolioCanvasProject[]>(() => {
     return buildResolvedCanvasItemsFromStore(null).items;
   });
-  const [filter, setFilter] = useState<"all" | "video" | "image">("all");
+  const [filter, setFilter] = useState<"all" | "video" | "image" | "pdf">("all");
   const [unmutedItemId, setUnmutedItemId] = useState<string | null>(null);
+  const [activePdfProject, setActivePdfProject] = useState<PortfolioCanvasProject | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -268,8 +343,12 @@ export function Showcase() {
     () => allItems.filter((item) => isProjectVideo(item)).length,
     [allItems],
   );
+  const pdfCount = useMemo(
+    () => allItems.filter((item) => isProjectPdf(item)).length,
+    [allItems],
+  );
   const imageCount = useMemo(
-    () => allItems.filter((item) => !isProjectVideo(item)).length,
+    () => allItems.filter((item) => !isProjectVideo(item) && !isProjectPdf(item)).length,
     [allItems],
   );
 
@@ -277,14 +356,21 @@ export function Showcase() {
     if (filter === "video") {
       return allItems.filter((item) => isProjectVideo(item));
     }
+    if (filter === "pdf") {
+      return allItems.filter((item) => isProjectPdf(item));
+    }
     if (filter === "image") {
-      return allItems.filter((item) => !isProjectVideo(item));
+      return allItems.filter((item) => !isProjectVideo(item) && !isProjectPdf(item));
     }
     return allItems;
   }, [allItems, filter]);
 
   const handleToggleSound = useCallback((id: string) => {
     setUnmutedItemId((prev) => (prev === id ? null : id));
+  }, []);
+
+  const handleOpenPdf = useCallback((project: PortfolioCanvasProject) => {
+    setActivePdfProject(project);
   }, []);
 
   return (
@@ -345,6 +431,19 @@ export function Showcase() {
                     Graphics ({imageCount})
                   </button>
                 )}
+                {pdfCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("pdf")}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                      filter === "pdf"
+                        ? "bg-white text-black"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    PDFs ({pdfCount})
+                  </button>
+                )}
               </div>
             </Reveal>
           )}
@@ -357,7 +456,8 @@ export function Showcase() {
               No showcase works published yet.
             </p>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              New videos and graphics will appear here automatically as soon as they are uploaded.
+              New videos, graphics, and PDFs will appear here automatically as soon as they are
+              uploaded.
             </p>
           </div>
         ) : (
@@ -368,11 +468,17 @@ export function Showcase() {
                 project={project}
                 isSoundOn={unmutedItemId === project.id}
                 onToggleSound={handleToggleSound}
+                onOpenPdf={handleOpenPdf}
               />
             ))}
           </div>
         )}
       </div>
+      <PdfViewerModal
+        src={activePdfProject?.imageUrl ?? null}
+        title={activePdfProject?.title}
+        onClose={() => setActivePdfProject(null)}
+      />
     </section>
   );
 }

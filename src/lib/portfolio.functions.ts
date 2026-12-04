@@ -4,11 +4,14 @@ import { createServerFn } from "@tanstack/react-start";
 import {
   expandCanvasProjects,
   findRandomCanvasPosition,
+  getDefaultDimensionsForMediaType,
   PORTFOLIO_CANVAS_PROJECTS,
+  resolveCanvasMediaType,
   type CanvasExtraMediaItem,
   type CanvasRect,
   type PortfolioCanvasProject,
   type PortfolioCanvasProjectInput,
+  type PortfolioMediaType,
 } from "@/data/portfolioProjects";
 import { getCmsData, getPublicPortfolioData } from "./drive-cms/store";
 import { syncGoogleDriveRoot } from "./drive-cms/drive-client";
@@ -215,17 +218,11 @@ export const addCanvasCmsItemsServer = createServerFn({ method: "POST" })
     const occupiedRects = getAllOccupiedRects(currentItems);
 
     for (const raw of data.items) {
-      const mediaType: "image" | "video" =
-        raw.mediaType === "video" ||
-        Boolean(raw.videoUrl) ||
-        /\.(mp4|webm|mov|m4v|ogg|ogv)(?:[?#]|$)/i.test(raw.imageUrl || "")
-          ? "video"
-          : "image";
+      const mediaType = resolveCanvasMediaType(raw);
+      const defaults = getDefaultDimensionsForMediaType(mediaType);
 
-      const width =
-        raw.width && raw.width > 0 ? Math.round(raw.width) : mediaType === "video" ? 270 : 310;
-      const height =
-        raw.height && raw.height > 0 ? Math.round(raw.height) : mediaType === "video" ? 380 : 310;
+      const width = raw.width && raw.width > 0 ? Math.round(raw.width) : defaults.width;
+      const height = raw.height && raw.height > 0 ? Math.round(raw.height) : defaults.height;
 
       const pos =
         typeof raw.canvasX === "number" && typeof raw.canvasY === "number"
@@ -242,10 +239,9 @@ export const addCanvasCmsItemsServer = createServerFn({ method: "POST" })
       const resolvedExtra: CanvasExtraMediaItem[] = [];
       if (raw.extraMedia && raw.extraMedia.length > 0) {
         for (const extra of raw.extraMedia) {
-          const eWidth =
-            extra.width > 0 ? Math.round(extra.width) : extra.mediaType === "video" ? 270 : 310;
-          const eHeight =
-            extra.height > 0 ? Math.round(extra.height) : extra.mediaType === "video" ? 380 : 310;
+          const extraDefaults = getDefaultDimensionsForMediaType(extra.mediaType);
+          const eWidth = extra.width > 0 ? Math.round(extra.width) : extraDefaults.width;
+          const eHeight = extra.height > 0 ? Math.round(extra.height) : extraDefaults.height;
           const ePos =
             typeof extra.canvasX === "number" &&
             typeof extra.canvasY === "number" &&
@@ -306,7 +302,7 @@ export const updateCanvasCmsItemServer = createServerFn({ method: "POST" })
       externalUrl?: string;
       imageUrl?: string;
       videoUrl?: string;
-      mediaType?: "image" | "video";
+      mediaType?: PortfolioMediaType;
       width?: number;
       height?: number;
       canvasX?: number;
@@ -374,7 +370,7 @@ export const addMediaToCanvasItemServer = createServerFn({ method: "POST" })
       itemId: string;
       media: Array<{
         title?: string;
-        mediaType: "image" | "video";
+        mediaType: PortfolioMediaType;
         url: string;
         width?: number;
         height?: number;
@@ -388,10 +384,9 @@ export const addMediaToCanvasItemServer = createServerFn({ method: "POST" })
     const occupiedRects = getAllOccupiedRects(currentItems);
 
     const newExtras: CanvasExtraMediaItem[] = data.media.map((m) => {
-      const width =
-        m.width && m.width > 0 ? Math.round(m.width) : m.mediaType === "video" ? 270 : 310;
-      const height =
-        m.height && m.height > 0 ? Math.round(m.height) : m.mediaType === "video" ? 380 : 310;
+      const defaults = getDefaultDimensionsForMediaType(m.mediaType);
+      const width = m.width && m.width > 0 ? Math.round(m.width) : defaults.width;
+      const height = m.height && m.height > 0 ? Math.round(m.height) : defaults.height;
       const pos = findRandomCanvasPosition(occupiedRects, width, height);
       occupiedRects.push({
         canvasX: pos.canvasX,

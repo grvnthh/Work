@@ -1,5 +1,7 @@
 import type { ImgHTMLAttributes, SyntheticEvent, VideoHTMLAttributes } from "react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, X } from "lucide-react";
+import { isPdfUrl, isVideoUrl } from "@/data/portfolioProjects";
 import {
   extractMediaKeyFromUrl,
   getCachedObjectUrlForMedia,
@@ -8,7 +10,8 @@ import {
 } from "@/lib/cms-storage";
 import { cn } from "@/lib/utils";
 
-const VIDEO_EXTENSION_REGEX = /\.(mp4|webm|mov|m4v|mkv|avi|ogg|ogv)(?:[?#&]|$)/i;
+const PDFJS_MODULE_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+const PDFJS_WORKER_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
 
 const AVAILABLE_THUMB_FILES = new Set([
   "demo-thumbnail-16x9.webp",
@@ -158,12 +161,11 @@ function getSharedVideoObserver(): IntersectionObserver | null {
 }
 
 export function isVideoSource(src?: string | null): boolean {
-  if (!src) return false;
-  return (
-    VIDEO_EXTENSION_REGEX.test(src) ||
-    src.startsWith("data:video/") ||
-    src.includes("mimeType=video")
-  );
+  return isVideoUrl(src);
+}
+
+export function isPdfSource(src?: string | null): boolean {
+  return isPdfUrl(src);
 }
 
 function useResolvedMediaState(src?: string | null): { url: string; isResolving: boolean } {
@@ -621,6 +623,450 @@ export function InteractiveVideo({
   );
 }
 
+interface PdfJsViewport {
+  width: number;
+  height: number;
+}
+
+interface PdfJsRenderTask {
+  promise: Promise<void>;
+  cancel: () => void;
+}
+
+interface PdfJsPage {
+  getViewport: (params: { scale: number }) => PdfJsViewport;
+  render: (params: {
+    canvasContext: CanvasRenderingContext2D;
+    viewport: PdfJsViewport;
+  }) => PdfJsRenderTask;
+}
+
+interface PdfJsDocument {
+  numPages: number;
+  getPage: (pageNumber: number) => Promise<PdfJsPage>;
+}
+
+interface PdfJsLoadingTask {
+  promise: Promise<PdfJsDocument>;
+}
+
+interface PdfJsModule {
+  GlobalWorkerOptions: { workerSrc: string };
+  getDocument: (params: {
+    url: string;
+    withCredentials?: boolean;
+    disableWorker?: boolean;
+  }) => PdfJsLoadingTask;
+}
+
+let pdfJsLoadPromise: Promise<{ mod: PdfJsModule; hasWorker: boolean } | null> | null = null;
+const pdfDocumentCache = new Map<string, Promise<PdfJsDocument>>();
+const pdfMetaCache = new Map<string, { numPages: number; aspectRatio: number }>();
+
+async function loadPdfJs(): Promise<{ mod: PdfJsModule; hasWorker: boolean } | null> {
+  if (typeof window === "undefined") return null;
+  if (!pdfJsLoadPromise) {
+    pdfJsLoadPromise = (async () => {
+      try {
+        const modUrl: string = PDFJS_MODULE_URL;
+        const mod = (await import(/* @vite-ignore */ modUrl)) as PdfJsModule;
+        let hasWorker = false;
+        try {
+          const workerRes = await fetch(PDFJS_WORKER_URL);
+          if (workerRes.ok) {
+            const workerCode = await workerRes.text();
+            const workerBlob = new Blob([workerCode], { type: "text/javascript" });
+            mod.GlobalWorkerOptions.workerSrc = URL.createObjectURL(workerBlob);
+            hasWorker = true;
+          }
+        } catch {
+          hasWorker = false;
+        }
+        return { mod, hasWorker };
+      } catch {
+        pdfJsLoadPromise = null;
+        return null;
+      }
+    })();
+  }
+  return pdfJsLoadPromise;
+}
+
+function getCachedPdfDocument(
+  url: string,
+  mod: PdfJsModule,
+  hasWorker: boolean,
+): Promise<PdfJsDocument> {
+  const existing = pdfDocumentCache.get(url);
+  if (existing) return existing;
+
+  const task = mod.getDocument({
+    url,
+    withCredentials: false,
+    ...(hasWorker ? {} : { disableWorker: true }),
+  });
+  const docPromise = task.promise.catch((err) => {
+    pdfDocumentCache.delete(url);
+    throw err;
+  });
+
+  if (pdfDocumentCache.size >= 24) {
+    const oldestKey = pdfDocumentCache.keys().next().value;
+    if (oldestKey) pdfDocumentCache.delete(oldestKey);
+  }
+  pdfDocumentCache.set(url, docPromise);
+  return docPromise;
+}
+
+export interface PdfPreviewProps {
+  src: string;
+  alt?: string;
+  className?: string;
+  pageNumber?: number;
+  maxRenderWidth?: number;
+  onDocumentLoad?: (info: { numPages: number; aspectRatio: number }) => void;
+  onPdfError?: () => void;
+}
+
+export const PdfPreview = memo(function PdfPreview({
+  src,
+  alt,
+  className,
+  pageNumber = 1,
+  maxRenderWidth = 840,
+  onDocumentLoad,
+  onPdfError,
+}: PdfPreviewProps) {
+  const { url: resolvedSrc, isResolving } = useResolvedMediaState(src);
+  const [overrideSrc, setOverrideSrc] = useState<string | null>(null);
+  const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
+  const [rendered, setRendered] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const recoveryAttemptedRef = useRef(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const onDocumentLoadRef = useRef(onDocumentLoad);
+  const onPdfErrorRef = useRef(onPdfError);
+
+  useEffect(() => {
+    onDocumentLoadRef.current = onDocumentLoad;
+    onPdfErrorRef.current = onPdfError;
+  }, [onDocumentLoad, onPdfError]);
+
+  const activePdfSrc = overrideSrc || resolvedSrc;
+
+  useEffect(() => {
+    setOverrideSrc(null);
+    setFailed(false);
+    setRendered(false);
+    recoveryAttemptedRef.current = false;
+  }, [resolvedSrc]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || hasEnteredViewport) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setHasEnteredViewport(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setHasEnteredViewport(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: "300px", threshold: 0.01 },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [hasEnteredViewport]);
+
+  useEffect(() => {
+    if (!hasEnteredViewport || !activePdfSrc || isResolving) return;
+
+    let cancelled = false;
+    let renderTask: PdfJsRenderTask | null = null;
+    setRendered(false);
+    setFailed(false);
+
+    void (async () => {
+      try {
+        const loaded = await loadPdfJs();
+        if (cancelled) return;
+        if (!loaded) {
+          setFailed(true);
+          onPdfErrorRef.current?.();
+          return;
+        }
+
+        const doc = await getCachedPdfDocument(activePdfSrc, loaded.mod, loaded.hasWorker);
+        if (cancelled) return;
+
+        const targetPageNum = Math.min(Math.max(1, pageNumber), doc.numPages);
+        const page = await doc.getPage(targetPageNum);
+        if (cancelled) return;
+
+        const baseViewport = page.getViewport({ scale: 1 });
+        const aspectRatio =
+          baseViewport.width > 0 && baseViewport.height > 0
+            ? baseViewport.width / baseViewport.height
+            : 270 / 360;
+        const meta = { numPages: doc.numPages, aspectRatio };
+        pdfMetaCache.set(activePdfSrc, meta);
+        onDocumentLoadRef.current?.(meta);
+
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        const containerWidth = containerRef.current?.clientWidth || 0;
+        const logicalWidth = Math.min(maxRenderWidth, Math.max(480, containerWidth || 560));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const scale = (logicalWidth * dpr) / Math.max(1, baseViewport.width);
+        const viewport = page.getViewport({ scale });
+
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        renderTask = page.render({ canvasContext: ctx, viewport });
+        await renderTask.promise;
+        if (!cancelled) {
+          setRendered(true);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof Error && err.name === "RenderingCancelledException") {
+          return;
+        }
+        const key = extractMediaKeyFromUrl(src);
+        if (key && !recoveryAttemptedRef.current) {
+          recoveryAttemptedRef.current = true;
+          const freshUrl = await getMediaObjectUrlFromIdb(key, true).catch(() => null);
+          if (!cancelled && freshUrl && freshUrl !== activePdfSrc) {
+            setOverrideSrc(freshUrl);
+            return;
+          }
+        }
+        if (!cancelled) {
+          setFailed(true);
+          onPdfErrorRef.current?.();
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      try {
+        renderTask?.cancel();
+      } catch {
+        // Ignore cancellation error
+      }
+    };
+  }, [hasEnteredViewport, activePdfSrc, isResolving, pageNumber, maxRenderWidth, src]);
+
+  return (
+    <div
+      ref={containerRef}
+      role="img"
+      aria-label={alt || "PDF document preview"}
+      className={cn(
+        "relative flex items-center justify-center overflow-hidden bg-neutral-900",
+        className,
+      )}
+    >
+      <canvas
+        ref={canvasRef}
+        className={rendered && !failed ? "block h-full w-full object-contain" : "hidden"}
+      />
+
+      {!rendered && (
+        <div className="flex h-full min-h-[220px] w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-b from-neutral-900 to-neutral-950 p-5 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-white/85">
+            <FileText className="h-6 w-6" />
+          </div>
+          <div className="space-y-1">
+            <span className="inline-block rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-[0.62rem] uppercase tracking-[0.2em] text-white/75">
+              PDF Document
+            </span>
+            {alt && (
+              <p className="line-clamp-2 max-w-[220px] text-xs font-medium text-white/80">
+                {alt}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+});
+
+export interface PdfViewerModalProps {
+  src: string | null;
+  title?: string;
+  onClose: () => void;
+}
+
+function PdfViewerModalContent({
+  src,
+  title,
+  onClose,
+}: {
+  src: string;
+  title?: string;
+  onClose: () => void;
+}) {
+  const { url: resolvedSrc } = useResolvedMediaState(src);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [numPages, setNumPages] = useState(1);
+  const [pdfFailed, setPdfFailed] = useState(false);
+
+  const activeUrl = resolvedSrc || src;
+
+  useEffect(() => {
+    setCanvasVideosSuspended(true);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      } else if (e.key === "ArrowLeft") {
+        setPageNumber((p) => Math.max(1, p - 1));
+      } else if (e.key === "ArrowRight") {
+        setPageNumber((p) => Math.min(numPages, p + 1));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+      setCanvasVideosSuspended(false);
+    };
+  }, [onClose, numPages]);
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex flex-col bg-black/90 p-3 backdrop-blur-md sm:p-6"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="mx-auto flex w-full max-w-5xl items-center justify-between gap-2 rounded-2xl border border-white/15 bg-neutral-900/95 px-3.5 py-2.5 shadow-xl sm:px-4"
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white/85">
+            <FileText className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-white sm:text-sm">
+              {title || "PDF Document"}
+            </p>
+            {numPages > 1 && !pdfFailed && (
+              <p className="font-mono text-[0.65rem] text-white/60">
+                Page {pageNumber} of {numPages}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+          {numPages > 1 && !pdfFailed && (
+            <div className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-black/40 p-1">
+              <button
+                type="button"
+                disabled={pageNumber <= 1}
+                onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
+                aria-label="Previous PDF page"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 disabled:opacity-35"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="px-1.5 font-mono text-xs text-white/80">
+                {pageNumber}/{numPages}
+              </span>
+              <button
+                type="button"
+                disabled={pageNumber >= numPages}
+                onClick={() => setPageNumber((p) => Math.min(numPages, p + 1))}
+                aria-label="Next PDF page"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-white/80 transition-colors hover:bg-white/10 disabled:opacity-35"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          <a
+            href={activeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Open</span>
+          </a>
+
+          <a
+            href={activeUrl}
+            download
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/15"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Download</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close PDF viewer"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        data-lenis-prevent
+        onClick={(e) => e.stopPropagation()}
+        className="mx-auto mt-3 flex w-full max-w-5xl flex-1 items-start justify-center overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-neutral-950/95 p-2 sm:p-4"
+      >
+        {!pdfFailed ? (
+          <PdfPreview
+            src={src}
+            alt={title}
+            pageNumber={pageNumber}
+            maxRenderWidth={1200}
+            onDocumentLoad={(info) => setNumPages(info.numPages)}
+            onPdfError={() => setPdfFailed(true)}
+            className="w-full max-w-4xl rounded-xl shadow-2xl"
+          />
+        ) : (
+          <div className="flex w-full flex-col items-center gap-3">
+            <iframe
+              src={activeUrl}
+              title={title || "PDF Document"}
+              className="h-[74dvh] w-full rounded-xl border border-white/15 bg-white"
+            />
+            <p className="text-center text-xs text-muted-foreground">
+              If your mobile browser cannot display this PDF inline, tap Open or Download above.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function PdfViewerModal({ src, title, onClose }: PdfViewerModalProps) {
+  if (!src) return null;
+  return <PdfViewerModalContent key={src} src={src} title={title} onClose={onClose} />;
+}
+
 export interface MediaImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> {
   src: string;
   /** Optional max pixel dimension for Retina mipmap caching on small cards (e.g. 720) */
@@ -673,6 +1119,10 @@ export const MediaImage = memo(function MediaImage({
         onVideoError={() => setFailed(true)}
       />
     );
+  }
+
+  if (!failed && isPdfSource(src)) {
+    return <PdfPreview src={src} alt={alt} className={className} />;
   }
 
   if (isResolving || !currentSrc) {

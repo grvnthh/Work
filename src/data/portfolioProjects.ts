@@ -1,7 +1,96 @@
+export type PortfolioMediaType = "image" | "video" | "pdf";
+
+export const VIDEO_EXTENSION_LIST = [
+  "mp4",
+  "webm",
+  "mov",
+  "m4v",
+  "mkv",
+  "avi",
+  "ogg",
+  "ogv",
+] as const;
+export const IMAGE_EXTENSION_LIST = ["png", "jpg", "jpeg", "webp", "gif", "svg", "avif"] as const;
+export const VIDEO_URL_REGEX = /\.(mp4|webm|mov|m4v|mkv|avi|ogg|ogv)(?:[?#&]|$)/i;
+export const PDF_URL_REGEX = /\.pdf(?:[?#&]|$)/i;
+
+export function isVideoUrl(src?: string | null): boolean {
+  if (!src) return false;
+  return (
+    VIDEO_URL_REGEX.test(src) ||
+    src.startsWith("data:video/") ||
+    src.includes("mimeType=video")
+  );
+}
+
+export function isPdfUrl(src?: string | null): boolean {
+  if (!src) return false;
+  return (
+    PDF_URL_REGEX.test(src) ||
+    src.startsWith("data:application/pdf") ||
+    src.includes("mimeType=application/pdf") ||
+    src.includes("mimeType=application%2Fpdf")
+  );
+}
+
+export function isVideoFile(file: { name: string; type?: string }): boolean {
+  const type = (file.type || "").toLowerCase();
+  if (type.startsWith("video/")) return true;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return (VIDEO_EXTENSION_LIST as readonly string[]).includes(ext);
+}
+
+export function isPdfFile(file: { name: string; type?: string }): boolean {
+  const type = (file.type || "").toLowerCase();
+  if (type === "application/pdf" || type === "application/x-pdf") return true;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return ext === "pdf";
+}
+
+export function isImageFile(file: { name: string; type?: string }): boolean {
+  const type = (file.type || "").toLowerCase();
+  if (type.startsWith("image/")) return true;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return (IMAGE_EXTENSION_LIST as readonly string[]).includes(ext);
+}
+
+export function detectFileMediaType(file: { name: string; type?: string }): PortfolioMediaType {
+  if (isVideoFile(file)) return "video";
+  if (isPdfFile(file)) return "pdf";
+  return "image";
+}
+
+export function isSupportedPortfolioFile(file: { name: string; type?: string }): boolean {
+  return isImageFile(file) || isVideoFile(file) || isPdfFile(file);
+}
+
+export function resolveCanvasMediaType(input: {
+  mediaType?: string | null;
+  imageUrl?: string | null;
+  videoUrl?: string | null;
+}): PortfolioMediaType {
+  if (input.mediaType === "video" || Boolean(input.videoUrl) || isVideoUrl(input.imageUrl)) {
+    return "video";
+  }
+  if (input.mediaType === "pdf" || isPdfUrl(input.imageUrl)) {
+    return "pdf";
+  }
+  return "image";
+}
+
+export function getDefaultDimensionsForMediaType(mediaType: PortfolioMediaType): {
+  width: number;
+  height: number;
+} {
+  if (mediaType === "video") return { width: 270, height: 380 };
+  if (mediaType === "pdf") return { width: 270, height: 360 };
+  return { width: 310, height: 310 };
+}
+
 export interface CanvasExtraMediaItem {
   id: string;
   title?: string;
-  mediaType: "image" | "video";
+  mediaType: PortfolioMediaType;
   imageUrl: string;
   videoUrl?: string;
   canvasX: number;
@@ -15,7 +104,7 @@ export interface PortfolioCanvasProjectInput {
   title?: string;
   description?: string;
   year?: string;
-  mediaType?: "image" | "video";
+  mediaType?: PortfolioMediaType;
   imageUrl?: string;
   videoUrl?: string;
   canvasX?: number;
@@ -31,7 +120,7 @@ export interface PortfolioCanvasProject {
   title: string;
   description: string;
   year?: string;
-  mediaType: "image" | "video";
+  mediaType: PortfolioMediaType;
   imageUrl: string;
   videoUrl?: string;
   canvasX: number;
