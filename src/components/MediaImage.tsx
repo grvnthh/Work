@@ -46,6 +46,46 @@ const activePlayingVideos = new Set<HTMLVideoElement>();
 const MAX_CONCURRENT_CANVAS_VIDEOS = 6;
 let canvasVideosSuspended = false;
 
+function attemptPlayVideo(video: HTMLVideoElement, soundEnabled: boolean): void {
+  if (canvasVideosSuspended || video.dataset.pausedPreview === "true") {
+    return;
+  }
+
+  video.dataset.soundEnabled = soundEnabled ? "true" : "false";
+  video.defaultMuted = !soundEnabled;
+  video.muted = !soundEnabled;
+  if (soundEnabled) {
+    video.volume = 1;
+  }
+
+  if (
+    !soundEnabled &&
+    !activePlayingVideos.has(video) &&
+    activePlayingVideos.size >= MAX_CONCURRENT_CANVAS_VIDEOS
+  ) {
+    return;
+  }
+
+  activePlayingVideos.add(video);
+  if (!video.paused) return;
+
+  const p = video.play();
+  if (p && typeof p.catch === "function") {
+    p.catch(() => {
+      if (soundEnabled) {
+        // Fall back to muted autoplay if browser policy blocks unmuted playback
+        video.defaultMuted = true;
+        video.muted = true;
+        video.play().catch(() => {
+          activePlayingVideos.delete(video);
+        });
+      } else {
+        activePlayingVideos.delete(video);
+      }
+    });
+  }
+}
+
 export function setCanvasVideosSuspended(suspended: boolean): void {
   if (canvasVideosSuspended === suspended) return;
   canvasVideosSuspended = suspended;
@@ -60,12 +100,7 @@ export function setCanvasVideosSuspended(suspended: boolean): void {
     for (const video of Array.from(activePlayingVideos)) {
       if (count < MAX_CONCURRENT_CANVAS_VIDEOS) {
         if (video.paused) {
-          const p = video.play();
-          if (p && typeof p.catch === "function") {
-            p.catch(() => {
-              activePlayingVideos.delete(video);
-            });
-          }
+          attemptPlayVideo(video, video.dataset.soundEnabled === "true");
         }
         count++;
       } else {
@@ -92,6 +127,7 @@ function getSharedVideoObserver(): IntersectionObserver | null {
         for (const entry of entries) {
           const video = entry.target as HTMLVideoElement;
           if (!entry.isIntersecting) {
+            video.dataset.isIntersecting = "false";
             activePlayingVideos.delete(video);
             if (!video.paused) {
               video.pause();
@@ -101,29 +137,14 @@ function getSharedVideoObserver(): IntersectionObserver | null {
         for (const entry of entries) {
           const video = entry.target as HTMLVideoElement;
           if (entry.isIntersecting) {
-            if (video.dataset.soundEnabled !== "true") {
-              video.defaultMuted = true;
-              video.muted = true;
+            video.dataset.isIntersecting = "true";
+            if (canvasVideosSuspended || video.dataset.pausedPreview === "true") {
               if (!video.paused) {
                 video.pause();
               }
               continue;
             }
-            if (canvasVideosSuspended) {
-              if (!video.paused) {
-                video.pause();
-              }
-              continue;
-            }
-            if (video.paused) {
-              activePlayingVideos.add(video);
-              const p = video.play();
-              if (p && typeof p.catch === "function") {
-                p.catch(() => {
-                  activePlayingVideos.delete(video);
-                });
-              }
-            }
+            attemptPlayVideo(video, video.dataset.soundEnabled === "true");
           }
         }
       },
@@ -253,7 +274,7 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
   className,
   loop = true,
   playsInline = true,
-  preload = "metadata",
+  preload = "auto",
   pausedPreview = false,
   soundEnabled = false,
   onVideoError,
@@ -266,6 +287,7 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
   const [failed, setFailed] = useState(false);
 
   const activeVideoSrc = overrideSrc || resolvedSrc;
+  const effectivePreload = pausedPreview ? "metadata" : preload;
 
   const setVideoNode = useCallback(
     (node: HTMLVideoElement | null) => {
@@ -280,78 +302,60 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
 
       videoRef.current = node;
       if (node) {
+        node.dataset.pausedPreview = pausedPreview ? "true" : "false";
         node.dataset.soundEnabled = soundEnabled ? "true" : "false";
         node.defaultMuted = !soundEnabled;
         node.muted = !soundEnabled;
         node.volume = 1;
-        node.playsInline = true;
-        if (!pausedPreview && !canvasVideosSuspended) {
-          const obs = getSharedVideoObserver();
-          if (obs) {
-            obs.observe(node);
-            observedVideos.add(node);
+        node.playsInline = playsInline;
+        if (pausedPreview || canvasVideosSuspended) {
+          if (!node.paused) {
+            node.pause();
           }
-          if (soundEnabled) {
-            activePlayingVideos.add(node);
-            const playPromise = node.play();
-            if (playPromise && typeof playPromise.catch === "function") {
-              playPromise.catch(() => {
-                activePlayingVideos.delete(node);
-              });
-            }
-          }
+          return;
+        }
+        const obs = getSharedVideoObserver();
+        if (obs) {
+          obs.observe(node);
+          observedVideos.add(node);
+        }
+        if (node.dataset.isIntersecting !== "false") {
+          attemptPlayVideo(node, soundEnabled);
         }
       }
     },
-    [pausedPreview, soundEnabled],
+    [pausedPreview, playsInline, soundEnabled],
   );
-
-  useEffect(() => {
-    const node = videoRef.current;
-    if (!node) return;
-    node.dataset.soundEnabled = soundEnabled ? "true" : "false";
-    node.defaultMuted = !soundEnabled;
-    node.muted = !soundEnabled;
-    if (soundEnabled) {
-      node.volume = 1;
-      activePlayingVideos.add(node);
-      if (node.paused) {
-        node.play().catch(() => {
-          activePlayingVideos.delete(node);
-        });
-      }
-    } else {
-      activePlayingVideos.delete(node);
-      if (!node.paused) {
-        node.pause();
-      }
-    }
-  }, [soundEnabled]);
 
   useEffect(() => {
     setOverrideSrc(null);
     setFailed(false);
+  }, [resolvedSrc]);
+
+  useEffect(() => {
     const node = videoRef.current;
     if (!node) return;
+    node.dataset.pausedPreview = pausedPreview ? "true" : "false";
     node.dataset.soundEnabled = soundEnabled ? "true" : "false";
     node.defaultMuted = !soundEnabled;
     node.muted = !soundEnabled;
-    node.playsInline = true;
-    if (pausedPreview || canvasVideosSuspended || !soundEnabled) {
+    node.playsInline = playsInline;
+    if (pausedPreview || canvasVideosSuspended) {
       activePlayingVideos.delete(node);
       if (!node.paused) {
         node.pause();
       }
-      if (pausedPreview || canvasVideosSuspended) {
-        return;
-      }
+      return;
     }
     const obs = getSharedVideoObserver();
     if (obs && !observedVideos.has(node)) {
       obs.observe(node);
       observedVideos.add(node);
     }
-  }, [resolvedSrc, pausedPreview, soundEnabled]);
+    if (node.dataset.isIntersecting !== "false") {
+      attemptPlayVideo(node, soundEnabled);
+    }
+  }, [activeVideoSrc, pausedPreview, playsInline, soundEnabled]);
 
   useEffect(() => {
     return () => {
@@ -414,10 +418,11 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
       src={activeVideoSrc}
       poster={safePoster}
       aria-label={alt}
+      autoPlay={!pausedPreview}
       muted={!soundEnabled}
       loop={loop}
       playsInline={playsInline}
-      preload={preload}
+      preload={effectivePreload}
       draggable={props.draggable ?? false}
       onDragStart={(e) => {
         e.preventDefault();
@@ -432,7 +437,7 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
       className={className}
       onLoadedMetadata={(e) => {
         const node = e.currentTarget;
-        if (!soundEnabled && !safePoster && node.currentTime === 0) {
+        if (node.paused && !safePoster && node.currentTime === 0) {
           try {
             node.currentTime = 0.001;
           } catch {
@@ -444,17 +449,8 @@ export const SilentAutoPlayVideo = memo(function SilentAutoPlayVideo({
       onLoadedData={(e) => {
         setFailed(false);
         const node = e.currentTarget;
-        node.dataset.soundEnabled = soundEnabled ? "true" : "false";
-        node.defaultMuted = !soundEnabled;
-        node.muted = !soundEnabled;
-        if (soundEnabled && !pausedPreview && !canvasVideosSuspended) {
-          activePlayingVideos.add(node);
-          const playPromise = node.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch(() => {
-              activePlayingVideos.delete(node);
-            });
-          }
+        if (!pausedPreview && !canvasVideosSuspended && node.dataset.isIntersecting !== "false") {
+          attemptPlayVideo(node, soundEnabled);
         }
         props.onLoadedData?.(e);
       }}
