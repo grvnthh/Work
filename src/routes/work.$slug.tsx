@@ -1,12 +1,13 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { FileText } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   isPdfSource,
   isVideoSource,
   MediaImage,
   PdfPreview,
   PdfViewerModal,
+  preloadPdfEngine,
   SilentAutoPlayVideo,
 } from "@/components/MediaImage";
 import { Button } from "@/components/ui/button";
@@ -142,6 +143,13 @@ function WorkError(_props: { error: unknown; reset: () => void }) {
 function WorkSectionPage() {
   const { section, projects } = Route.useLoaderData();
   const [activePdf, setActivePdf] = useState<{ src: string; title: string } | null>(null);
+
+  useEffect(() => {
+    if (projects.some((p) => isPdfSource(p.media_paths[0]))) {
+      preloadPdfEngine();
+    }
+  }, [projects]);
+
   return (
     <main className="min-h-screen bg-background px-5 pb-24 pt-28 text-foreground sm:pt-36">
       <div className="mx-auto max-w-6xl">
@@ -186,7 +194,7 @@ function WorkSectionPage() {
                         <PdfPreview
                           src={project.media_paths[0]}
                           alt={`${project.title} PDF`}
-                          className="block w-full"
+                          className="block min-h-[240px] w-full"
                         />
                         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-end bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3.5">
                           <span className="pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black/75 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">

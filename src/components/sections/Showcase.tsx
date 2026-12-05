@@ -1,4 +1,4 @@
-import { Volume2, VolumeX, ExternalLink, FileText } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, Volume2, VolumeX } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import {
   isPdfSource,
@@ -6,6 +6,7 @@ import {
   MediaImage,
   PdfPreview,
   PdfViewerModal,
+  preloadPdfEngine,
   SilentAutoPlayVideo,
 } from "@/components/MediaImage";
 import { Reveal } from "@/components/Reveal";
@@ -39,7 +40,7 @@ interface ShowcaseItemCardProps {
   project: PortfolioCanvasProject;
   isSoundOn: boolean;
   onToggleSound: (id: string) => void;
-  onOpenPdf: (project: PortfolioCanvasProject) => void;
+  onOpenPdf: (project: PortfolioCanvasProject, initialPage?: number) => void;
 }
 
 const ShowcaseItemCard = memo(
@@ -55,10 +56,12 @@ const ShowcaseItemCard = memo(
     const defaults = getDefaultDimensionsForMediaType(resolveCanvasMediaType(project));
     const safeWidth = project.width > 0 ? project.width : defaults.width;
     const safeHeight = project.height > 0 ? project.height : defaults.height;
+    const [pdfPage, setPdfPage] = useState(1);
     const [pdfPages, setPdfPages] = useState(1);
     const [detectedPdfRatio, setDetectedPdfRatio] = useState<number | null>(null);
 
     useEffect(() => {
+      setPdfPage(1);
       setPdfPages(1);
       setDetectedPdfRatio(null);
     }, [project.imageUrl]);
@@ -82,7 +85,7 @@ const ShowcaseItemCard = memo(
         }}
         onClick={
           isPdf
-            ? () => onOpenPdf(project)
+            ? () => onOpenPdf(project, pdfPage)
             : isVideo
               ? () => onToggleSound(project.id)
               : undefined
@@ -108,6 +111,7 @@ const ShowcaseItemCard = memo(
             <PdfPreview
               src={project.imageUrl}
               alt={project.title}
+              pageNumber={pdfPage}
               onDocumentLoad={(info) => {
                 setPdfPages(info.numPages);
                 setDetectedPdfRatio(info.aspectRatio);
@@ -140,18 +144,47 @@ const ShowcaseItemCard = memo(
                   </a>
                 )}
 
+                {isPdf && pdfPages > 1 && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex min-h-[38px] items-center gap-0.5 rounded-xl border border-white/15 bg-black/75 p-1 text-white/90 backdrop-blur-md"
+                  >
+                    <button
+                      type="button"
+                      disabled={pdfPage <= 1}
+                      onClick={() => setPdfPage((p) => Math.max(1, p - 1))}
+                      aria-label="Previous PDF page"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-white/15 disabled:opacity-35"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="px-1 font-mono text-[0.68rem] text-white/80">
+                      {pdfPage}/{pdfPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={pdfPage >= pdfPages}
+                      onClick={() => setPdfPage((p) => Math.min(pdfPages, p + 1))}
+                      aria-label="Next PDF page"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-white/15 disabled:opacity-35"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+
                 {isPdf && (
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onOpenPdf(project);
+                      onOpenPdf(project, pdfPage);
                     }}
                     aria-label="View PDF document"
                     className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/15 bg-black/75 px-3 py-2 text-xs font-medium text-white/90 backdrop-blur-md transition-all hover:border-white/40 hover:bg-black/90"
                   >
                     <FileText className="h-3.5 w-3.5 text-white/75" />
-                    <span>{pdfPages > 1 ? `View PDF (${pdfPages}p)` : "View PDF"}</span>
+                    <span>{pdfPages > 1 ? "Expand" : "View PDF"}</span>
                   </button>
                 )}
 
@@ -230,7 +263,10 @@ export function Showcase() {
   });
   const [filter, setFilter] = useState<"all" | "video" | "image" | "pdf">("all");
   const [unmutedItemId, setUnmutedItemId] = useState<string | null>(null);
-  const [activePdfProject, setActivePdfProject] = useState<PortfolioCanvasProject | null>(null);
+  const [activePdfState, setActivePdfState] = useState<{
+    project: PortfolioCanvasProject;
+    initialPage: number;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -352,6 +388,12 @@ export function Showcase() {
     [allItems],
   );
 
+  useEffect(() => {
+    if (pdfCount > 0) {
+      preloadPdfEngine();
+    }
+  }, [pdfCount]);
+
   const filteredItems = useMemo(() => {
     if (filter === "video") {
       return allItems.filter((item) => isProjectVideo(item));
@@ -369,8 +411,8 @@ export function Showcase() {
     setUnmutedItemId((prev) => (prev === id ? null : id));
   }, []);
 
-  const handleOpenPdf = useCallback((project: PortfolioCanvasProject) => {
-    setActivePdfProject(project);
+  const handleOpenPdf = useCallback((project: PortfolioCanvasProject, initialPage = 1) => {
+    setActivePdfState({ project, initialPage });
   }, []);
 
   return (
@@ -475,9 +517,10 @@ export function Showcase() {
         )}
       </div>
       <PdfViewerModal
-        src={activePdfProject?.imageUrl ?? null}
-        title={activePdfProject?.title}
-        onClose={() => setActivePdfProject(null)}
+        src={activePdfState?.project.imageUrl ?? null}
+        title={activePdfState?.project.title}
+        initialPage={activePdfState?.initialPage}
+        onClose={() => setActivePdfState(null)}
       />
     </section>
   );

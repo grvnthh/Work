@@ -10,8 +10,27 @@ import {
 } from "@/lib/cms-storage";
 import { cn } from "@/lib/utils";
 
-const PDFJS_MODULE_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
-const PDFJS_WORKER_URL = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+const PDFJS_VERSION = "4.10.38";
+const PDFJS_CDN_SOURCES = [
+  {
+    mod: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`,
+    worker: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs`,
+    cmaps: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/cmaps/`,
+    fonts: `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/standard_fonts/`,
+  },
+  {
+    mod: `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`,
+    worker: `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs`,
+    cmaps: `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/cmaps/`,
+    fonts: `https://unpkg.com/pdfjs-dist@${PDFJS_VERSION}/standard_fonts/`,
+  },
+  {
+    mod: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.min.mjs`,
+    worker: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.mjs`,
+    cmaps: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/cmaps/`,
+    fonts: `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/standard_fonts/`,
+  },
+] as const;
 
 const AVAILABLE_THUMB_FILES = new Set([
   "demo-thumbnail-16x9.webp",
@@ -653,59 +672,156 @@ interface PdfJsLoadingTask {
 interface PdfJsModule {
   GlobalWorkerOptions: { workerSrc: string };
   getDocument: (params: {
-    url: string;
+    url?: string;
+    data?: Uint8Array;
+    cMapUrl?: string;
+    cMapPacked?: boolean;
+    standardFontDataUrl?: string;
     withCredentials?: boolean;
-    disableWorker?: boolean;
+    disableRange?: boolean;
+    disableStream?: boolean;
+    disableAutoFetch?: boolean;
   }) => PdfJsLoadingTask;
 }
 
-let pdfJsLoadPromise: Promise<{ mod: PdfJsModule; hasWorker: boolean } | null> | null = null;
+interface LoadedPdfJs {
+  mod: PdfJsModule;
+  workerUrl: string;
+  cmaps: string;
+  fonts: string;
+  fallbackActive: boolean;
+}
+
+let pdfJsLoadPromise: Promise<LoadedPdfJs | null> | null = null;
 const pdfDocumentCache = new Map<string, Promise<PdfJsDocument>>();
 const pdfMetaCache = new Map<string, { numPages: number; aspectRatio: number }>();
 
-async function loadPdfJs(): Promise<{ mod: PdfJsModule; hasWorker: boolean } | null> {
+async function ensureMainThreadPdfWorker(loaded: LoadedPdfJs): Promise<void> {
+  if (loaded.fallbackActive) return;
+  loaded.fallbackActive = true;
+  loaded.mod.GlobalWorkerOptions.workerSrc = loaded.workerUrl;
+  const g = globalThis as unknown as Record<string, unknown>;
+  if (!g.pdfjsWorker) {
+    try {
+      const workerModUrl: string = loaded.workerUrl;
+      const workerMod = await import(/* @vite-ignore */ workerModUrl);
+      g.pdfjsWorker = workerMod;
+    } catch {
+      // Leave pdf.js to use GlobalWorkerOptions.workerSrc fallback
+    }
+  }
+}
+
+async function loadPdfJs(): Promise<LoadedPdfJs | null> {
   if (typeof window === "undefined") return null;
   if (!pdfJsLoadPromise) {
     pdfJsLoadPromise = (async () => {
-      try {
-        const modUrl: string = PDFJS_MODULE_URL;
-        const mod = (await import(/* @vite-ignore */ modUrl)) as PdfJsModule;
-        let hasWorker = false;
+      for (const source of PDFJS_CDN_SOURCES) {
         try {
-          const workerRes = await fetch(PDFJS_WORKER_URL);
-          if (workerRes.ok) {
-            const workerCode = await workerRes.text();
-            const workerBlob = new Blob([workerCode], { type: "text/javascript" });
-            mod.GlobalWorkerOptions.workerSrc = URL.createObjectURL(workerBlob);
-            hasWorker = true;
+          const modUrl: string = source.mod;
+          const mod = (await import(/* @vite-ignore */ modUrl)) as PdfJsModule;
+          let fallbackActive = false;
+
+          try {
+            const workerRes = await fetch(source.worker);
+            if (workerRes.ok) {
+              const workerCode = await workerRes.text();
+              const workerBlob = new Blob([workerCode], { type: "text/javascript" });
+              mod.GlobalWorkerOptions.workerSrc = URL.createObjectURL(workerBlob);
+            } else {
+              throw new Error("Worker fetch failed");
+            }
+          } catch {
+            fallbackActive = true;
+            mod.GlobalWorkerOptions.workerSrc = source.worker;
+            const g = globalThis as unknown as Record<string, unknown>;
+            if (!g.pdfjsWorker) {
+              try {
+                const wUrl: string = source.worker;
+                g.pdfjsWorker = await import(/* @vite-ignore */ wUrl);
+              } catch {
+                // Ignore if CDN worker module import is blocked
+              }
+            }
           }
+
+          return {
+            mod,
+            workerUrl: source.worker,
+            cmaps: source.cmaps,
+            fonts: source.fonts,
+            fallbackActive,
+          };
         } catch {
-          hasWorker = false;
+          // Try next CDN source
         }
-        return { mod, hasWorker };
-      } catch {
-        pdfJsLoadPromise = null;
-        return null;
       }
+      pdfJsLoadPromise = null;
+      return null;
     })();
   }
   return pdfJsLoadPromise;
 }
 
-function getCachedPdfDocument(
+export function preloadPdfEngine(): void {
+  if (typeof window === "undefined") return;
+  void loadPdfJs();
+}
+
+async function fetchPdfBytes(url: string): Promise<Uint8Array | null> {
+  try {
+    const res = await fetch(url, { mode: "cors", credentials: "same-origin" });
+    if (!res.ok) return null;
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+    if (contentType.includes("text/html")) return null;
+    const buf = await res.arrayBuffer();
+    if (buf.byteLength === 0) return null;
+    return new Uint8Array(buf);
+  } catch {
+    return null;
+  }
+}
+
+async function loadPdfDocumentFromUrl(
   url: string,
-  mod: PdfJsModule,
-  hasWorker: boolean,
+  loaded: LoadedPdfJs,
 ): Promise<PdfJsDocument> {
+  const commonParams = {
+    cMapUrl: loaded.cmaps,
+    cMapPacked: true,
+    standardFontDataUrl: loaded.fonts,
+    withCredentials: false,
+  };
+
+  // Fetch bytes via simple CORS GET first so Supabase signed URLs, 302 /api/drive-media
+  // redirects, blob: URLs, and data: URLs never fail on HTTP Range preflights.
+  const pdfData = await fetchPdfBytes(url);
+
+  const openDoc = async (useWorker: boolean): Promise<PdfJsDocument> => {
+    if (!useWorker) {
+      await ensureMainThreadPdfWorker(loaded);
+    }
+    const sourceOpt = pdfData
+      ? { data: useWorker && !loaded.fallbackActive ? pdfData.slice() : pdfData }
+      : { url, disableRange: true, disableStream: true, disableAutoFetch: true };
+    return loaded.mod.getDocument({ ...commonParams, ...sourceOpt }).promise;
+  };
+
+  try {
+    return await openDoc(!loaded.fallbackActive);
+  } catch (err) {
+    if (!loaded.fallbackActive) {
+      return await openDoc(false);
+    }
+    throw err;
+  }
+}
+
+function getCachedPdfDocument(url: string, loaded: LoadedPdfJs): Promise<PdfJsDocument> {
   const existing = pdfDocumentCache.get(url);
   if (existing) return existing;
 
-  const task = mod.getDocument({
-    url,
-    withCredentials: false,
-    ...(hasWorker ? {} : { disableWorker: true }),
-  });
-  const docPromise = task.promise.catch((err) => {
+  const docPromise = loadPdfDocumentFromUrl(url, loaded).catch((err) => {
     pdfDocumentCache.delete(url);
     throw err;
   });
@@ -739,7 +855,6 @@ export const PdfPreview = memo(function PdfPreview({
 }: PdfPreviewProps) {
   const { url: resolvedSrc, isResolving } = useResolvedMediaState(src);
   const [overrideSrc, setOverrideSrc] = useState<string | null>(null);
-  const [hasEnteredViewport, setHasEnteredViewport] = useState(false);
   const [rendered, setRendered] = useState(false);
   const [failed, setFailed] = useState(false);
   const recoveryAttemptedRef = useRef(false);
@@ -763,27 +878,7 @@ export const PdfPreview = memo(function PdfPreview({
   }, [resolvedSrc]);
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el || hasEnteredViewport) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setHasEnteredViewport(true);
-      return;
-    }
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setHasEnteredViewport(true);
-          obs.disconnect();
-        }
-      },
-      { rootMargin: "300px", threshold: 0.01 },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [hasEnteredViewport]);
-
-  useEffect(() => {
-    if (!hasEnteredViewport || !activePdfSrc || isResolving) return;
+    if (!activePdfSrc || isResolving) return;
 
     let cancelled = false;
     let renderTask: PdfJsRenderTask | null = null;
@@ -800,7 +895,7 @@ export const PdfPreview = memo(function PdfPreview({
           return;
         }
 
-        const doc = await getCachedPdfDocument(activePdfSrc, loaded.mod, loaded.hasWorker);
+        const doc = await getCachedPdfDocument(activePdfSrc, loaded);
         if (cancelled) return;
 
         const targetPageNum = Math.min(Math.max(1, pageNumber), doc.numPages);
@@ -867,7 +962,10 @@ export const PdfPreview = memo(function PdfPreview({
         // Ignore cancellation error
       }
     };
-  }, [hasEnteredViewport, activePdfSrc, isResolving, pageNumber, maxRenderWidth, src]);
+  }, [activePdfSrc, isResolving, pageNumber, maxRenderWidth, src]);
+
+  const canUseIframeFallback =
+    typeof navigator !== "undefined" && !/Android/i.test(navigator.userAgent);
 
   return (
     <div
@@ -884,22 +982,35 @@ export const PdfPreview = memo(function PdfPreview({
         className={rendered && !failed ? "block h-full w-full object-contain" : "hidden"}
       />
 
-      {!rendered && (
-        <div className="flex h-full min-h-[220px] w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-b from-neutral-900 to-neutral-950 p-5 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-white/85">
-            <FileText className="h-6 w-6" />
+      {!rendered && failed && activePdfSrc && canUseIframeFallback ? (
+        <iframe
+          src={`${activePdfSrc}#page=${pageNumber}&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+          title={alt || "PDF document preview"}
+          className="pointer-events-none h-full w-full border-0 bg-white"
+        />
+      ) : (
+        !rendered && (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 bg-gradient-to-b from-neutral-900 to-neutral-950 p-5 text-center">
+            <div
+              className={cn(
+                "flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/5 text-white/85",
+                !failed && "animate-pulse",
+              )}
+            >
+              <FileText className="h-6 w-6" />
+            </div>
+            <div className="space-y-1">
+              <span className="inline-block rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-[0.62rem] uppercase tracking-[0.2em] text-white/75">
+                {failed ? "PDF Document" : "Loading PDF"}
+              </span>
+              {alt && (
+                <p className="line-clamp-2 max-w-[220px] text-xs font-medium text-white/80">
+                  {alt}
+                </p>
+              )}
+            </div>
           </div>
-          <div className="space-y-1">
-            <span className="inline-block rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-[0.62rem] uppercase tracking-[0.2em] text-white/75">
-              PDF Document
-            </span>
-            {alt && (
-              <p className="line-clamp-2 max-w-[220px] text-xs font-medium text-white/80">
-                {alt}
-              </p>
-            )}
-          </div>
-        </div>
+        )
       )}
     </div>
   );
@@ -908,20 +1019,23 @@ export const PdfPreview = memo(function PdfPreview({
 export interface PdfViewerModalProps {
   src: string | null;
   title?: string;
+  initialPage?: number;
   onClose: () => void;
 }
 
 function PdfViewerModalContent({
   src,
   title,
+  initialPage = 1,
   onClose,
 }: {
   src: string;
   title?: string;
+  initialPage?: number;
   onClose: () => void;
 }) {
   const { url: resolvedSrc } = useResolvedMediaState(src);
-  const [pageNumber, setPageNumber] = useState(1);
+  const [pageNumber, setPageNumber] = useState(initialPage);
   const [numPages, setNumPages] = useState(1);
   const [pdfFailed, setPdfFailed] = useState(false);
 
@@ -1043,7 +1157,7 @@ function PdfViewerModalContent({
             maxRenderWidth={1200}
             onDocumentLoad={(info) => setNumPages(info.numPages)}
             onPdfError={() => setPdfFailed(true)}
-            className="w-full max-w-4xl rounded-xl shadow-2xl"
+            className="min-h-[260px] w-full max-w-4xl rounded-xl shadow-2xl"
           />
         ) : (
           <div className="flex w-full flex-col items-center gap-3">
@@ -1062,9 +1176,17 @@ function PdfViewerModalContent({
   );
 }
 
-export function PdfViewerModal({ src, title, onClose }: PdfViewerModalProps) {
+export function PdfViewerModal({ src, title, initialPage, onClose }: PdfViewerModalProps) {
   if (!src) return null;
-  return <PdfViewerModalContent key={src} src={src} title={title} onClose={onClose} />;
+  return (
+    <PdfViewerModalContent
+      key={`${src}-${initialPage ?? 1}`}
+      src={src}
+      title={title}
+      initialPage={initialPage}
+      onClose={onClose}
+    />
+  );
 }
 
 export interface MediaImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, "src"> {

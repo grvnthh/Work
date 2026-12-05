@@ -59,6 +59,7 @@ import {
   MediaImage,
   PdfPreview,
   PdfViewerModal,
+  preloadPdfEngine,
   SilentAutoPlayVideo,
 } from "@/components/MediaImage";
 
@@ -168,6 +169,12 @@ export function PortfolioAdmin() {
       void loadItems();
     }
   }, [isAuthenticated, loadItems]);
+
+  useEffect(() => {
+    if (items.some((item) => resolveCanvasMediaType(item) === "pdf")) {
+      preloadPdfEngine();
+    }
+  }, [items]);
 
   // High-speed streaming upload handler for 1 or multiple dropped/selected files
   const handleDirectDropFilesUpload = useCallback(async (fileList: FileList | File[]) => {
