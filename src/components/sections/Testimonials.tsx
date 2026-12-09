@@ -11,7 +11,7 @@ const reviews: ReviewItem[] = [
   {
     quote:
       "Fantastic experience! Did an amazing job creating my social media posts. The content is creative, professionally designed, and perfectly captures my brand's voice. Communication was quick and easy from start to finish. The delivery time was surprisingly fast. I highly recommend their services and will definitely work with them again!",
-    author: "barenolx · Hong Kong · Fiverr",
+    author: "barenoix · Hong Kong · Fiverr",
   },
   {
     quote: "Exceptional work quality and attention to detail. Every project exceeded expectations.",
