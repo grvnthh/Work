@@ -2,12 +2,36 @@ import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion"
 import { useEffect, useRef, useState } from "react";
 import { Reveal } from "../Reveal";
 
-const reviews = [
-  "Exceptional work quality and attention to detail. Every project exceeded expectations.",
-  "Fast delivery, great communication, and professional results throughout the entire process.",
-  "Creative, reliable, and highly skilled. The final designs helped elevate our brand presence.",
-  "Understood our requirements perfectly and delivered visuals that stood out immediately.",
-  "Professional experience from start to finish. Highly recommended for design and editing projects.",
+interface ReviewItem {
+  quote: string;
+  author: string;
+}
+
+const reviews: ReviewItem[] = [
+  {
+    quote:
+      "Fantastic experience! Did an amazing job creating my social media posts. The content is creative, professionally designed, and perfectly captures my brand's voice. Communication was quick and easy from start to finish. The delivery time was surprisingly fast. I highly recommend their services and will definitely work with them again!",
+    author: "barenolx · Hong Kong · Fiverr",
+  },
+  {
+    quote: "Exceptional work quality and attention to detail. Every project exceeded expectations.",
+    author: "Verified Client · Anonymous",
+  },
+  {
+    quote:
+      "Creative, reliable, and highly skilled. The final designs helped elevate our brand presence.",
+    author: "Verified Client · Anonymous",
+  },
+  {
+    quote:
+      "Understood our requirements perfectly and delivered visuals that stood out immediately.",
+    author: "Verified Client · Anonymous",
+  },
+  {
+    quote:
+      "Professional experience from start to finish. Highly recommended for design and editing projects.",
+    author: "Verified Client · Anonymous",
+  },
 ];
 
 export function Testimonials() {
@@ -87,7 +111,7 @@ export function Testimonials() {
                 “
               </div>
 
-              <div className="relative min-h-[220px] sm:min-h-[190px]">
+              <div className="relative flex min-h-[270px] items-center justify-center sm:min-h-[240px]">
                 <AnimatePresence mode="wait" custom={dir}>
                   <motion.div
                     key={i}
@@ -99,11 +123,17 @@ export function Testimonials() {
                     className="text-center"
                   >
                     <div className="text-sm tracking-[0.4em] text-foreground/90">★★★★★</div>
-                    <p className="mt-6 text-balance font-display text-[1.5rem] font-bold leading-[1.3] tracking-[-0.015em] sm:text-[2rem]">
-                      "{reviews[i]}"
+                    <p
+                      className={`mt-6 text-balance font-display font-bold tracking-[-0.015em] ${
+                        reviews[i].quote.length > 160
+                          ? "text-[1.15rem] leading-[1.42] sm:text-[1.45rem] sm:leading-[1.38]"
+                          : "text-[1.5rem] leading-[1.3] sm:text-[2rem]"
+                      }`}
+                    >
+                      "{reviews[i].quote}"
                     </p>
                     <p className="mt-6 text-[0.65rem] uppercase tracking-[0.4em] text-muted-foreground">
-                      Verified Client · Anonymous
+                      {reviews[i].author}
                     </p>
                   </motion.div>
                 </AnimatePresence>
