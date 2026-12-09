@@ -23,6 +23,14 @@ export function Footer() {
             Instagram
           </a>
           <a
+            href="https://www.youtube.com/@grvnth"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="py-1.5 transition-colors hover:text-foreground"
+          >
+            YouTube
+          </a>
+          <a
             href="https://www.fiverr.com/s/7j1aPx4"
             target="_blank"
             rel="noopener noreferrer"

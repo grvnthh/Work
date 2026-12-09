@@ -13,12 +13,12 @@ const roles = [
     period: "Jul 2024 — Present",
   },
   {
-    role: "Freelance Graphic Designer",
+    role: "Graphic Designer",
     org: "Social Crew",
     period: "Jun 2026 — Jul 2026",
   },
   {
-    role: "Freelance Graphic Designer",
+    role: "Graphic Designer",
     org: "Graphics Academy",
     period: "May 2026 — Jun 2026",
   },
@@ -32,6 +32,7 @@ const roles = [
 const tools = [
   "Adobe Photoshop",
   "Adobe Illustrator",
+  "Affinity",
   "Adobe After Effects",
   "DaVinci Resolve",
   "Figma",
@@ -39,14 +40,16 @@ const tools = [
 ];
 
 const skills = [
-  "Graphic Design",
-  "Motion Graphics",
-  "Color Theory",
-  "Typography",
-  "Creative Thinking",
-  "Video Editing",
-  "Visual Communications",
-  "Color Grading",
+  "Brand Identity",
+  "Logo Design",
+  "Social Media Creatives",
+  "Thumbnail Design",
+  "YouTube Retention Editing",
+  "Reels & Shorts",
+  "Animated Typography",
+  "Marketing Creatives",
+  "Cinematic Pacing",
+  "Visual Storytelling",
 ];
 
 const languages = [
