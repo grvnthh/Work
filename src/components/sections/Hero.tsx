@@ -95,12 +95,12 @@ export function Hero() {
           <span className="sr-only">
             Granth Agrawal — Freelance Graphic Designer & Video Editor.{" "}
           </span>
-          <span className="block overflow-hidden pb-2">
+          <span className="block overflow-hidden pb-[0.24em] -mb-[0.18em]">
             {line1.map((w, i) => (
               <motion.span
                 key={w}
                 className="mr-3 inline-block sm:mr-4"
-                initial={{ y: "110%", opacity: 0, rotate: 6 }}
+                initial={{ y: "130%", opacity: 0, rotate: 6 }}
                 animate={{ y: 0, opacity: 1, rotate: 0 }}
                 transition={{ duration: 1.1, delay: 0.25 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
               >
@@ -108,12 +108,12 @@ export function Hero() {
               </motion.span>
             ))}
           </span>
-          <span className="block overflow-hidden pb-2">
+          <span className="block overflow-hidden pb-[0.24em] -mb-[0.18em]">
             {line2.map((w, i) => (
               <motion.span
                 key={w}
                 className={`mr-3 inline-block sm:mr-4 ${i === 0 ? "italic text-muted-foreground" : "animate-text-shine"}`}
-                initial={{ y: "110%", opacity: 0, rotate: 6 }}
+                initial={{ y: "130%", opacity: 0, rotate: 6 }}
                 animate={{ y: 0, opacity: 1, rotate: 0 }}
                 transition={{ duration: 1.1, delay: 0.6 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
               >

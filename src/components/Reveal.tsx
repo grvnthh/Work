@@ -221,12 +221,12 @@ export function TextReveal({
         <span
           key={`${word}-${i}`}
           className="inline-block overflow-hidden align-bottom"
-          style={{ paddingBottom: "0.08em" }}
+          style={{ paddingBottom: "0.2em", marginBottom: "-0.12em" }}
         >
           <motion.span
             className="inline-block"
             variants={{
-              hidden: { y: reduced ? "0%" : "110%", opacity: 0 },
+              hidden: { y: reduced ? "0%" : "125%", opacity: 0 },
               visible: {
                 y: "0%",
                 opacity: 1,

@@ -26,10 +26,10 @@ export function About() {
           className="mt-6 font-display text-balance text-[2.5rem] font-bold leading-[1.02] tracking-[-0.03em] sm:text-6xl md:text-7xl lg:text-[5.5rem]"
         >
           <StaggerGroup stagger={0.12}>
-            <StaggerItem className="block overflow-hidden">
+            <StaggerItem className="block overflow-hidden pb-[0.2em] -mb-[0.2em]">
               <span className="block">Visuals with intent.</span>
             </StaggerItem>
-            <StaggerItem className="block overflow-hidden">
+            <StaggerItem className="block overflow-hidden pb-[0.2em] -mb-[0.2em]">
               <span className="block italic font-semibold text-muted-foreground">
                 Stories that linger.
               </span>
