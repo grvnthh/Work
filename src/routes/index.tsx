@@ -86,6 +86,7 @@ export const Route = createFileRoute("/")({
                   "https://instagram.com/grvnthh",
                   "https://instagram.com/_grvnth_",
                   "https://www.youtube.com/@grvnth",
+                  "https://grvnth.substack.com",
                   "https://linkedin.com/in/granth-agrawal-8926a039a",
                 ],
                 knowsAbout: [
