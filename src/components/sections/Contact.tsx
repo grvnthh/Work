@@ -65,6 +65,16 @@ const channels = [
     ),
   },
   {
+    name: "X",
+    href: "https://x.com/GRVNTH",
+    handle: "@GRVNTH",
+    icon: (
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    ),
+  },
+  {
     name: "Email",
     href: "mailto:work@grvnth.xyz",
     handle: "work@grvnth.xyz",
@@ -115,13 +125,15 @@ export function Contact() {
 
         <Reveal delay={0.35}>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {channels.map((c) => (
+            {channels.map((c, index) => (
               <a
                 key={c.name}
                 href={c.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="glass sheen hover-lift group flex items-center justify-between rounded-2xl p-5 hover:bg-white/[0.06]"
+                className={`glass sheen hover-lift group flex items-center justify-between rounded-2xl p-5 hover:bg-white/[0.06] ${
+                  channels.length % 2 === 1 && index === channels.length - 1 ? "sm:col-span-2" : ""
+                }`}
               >
                 <div className="flex items-center gap-4">
                   <div className="glass-strong flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-500 group-hover:scale-105">
