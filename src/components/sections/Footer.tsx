@@ -31,14 +31,6 @@ export function Footer() {
             YouTube
           </a>
           <a
-            href="https://grvnth.substack.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="py-1.5 transition-colors hover:text-foreground"
-          >
-            Substack
-          </a>
-          <a
             href="https://www.fiverr.com/s/7j1aPx4"
             target="_blank"
             rel="noopener noreferrer"

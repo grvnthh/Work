@@ -65,16 +65,6 @@ const channels = [
     ),
   },
   {
-    name: "Substack",
-    href: "https://grvnth.substack.com",
-    handle: "grvnth.substack.com",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
-        <path d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z" />
-      </svg>
-    ),
-  },
-  {
     name: "Email",
     href: "mailto:work@grvnth.xyz",
     handle: "work@grvnth.xyz",
@@ -125,15 +115,13 @@ export function Contact() {
 
         <Reveal delay={0.35}>
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {channels.map((c, index) => (
+            {channels.map((c) => (
               <a
                 key={c.name}
                 href={c.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`glass sheen hover-lift group flex items-center justify-between rounded-2xl p-5 hover:bg-white/[0.06] ${
-                  channels.length % 2 === 1 && index === channels.length - 1 ? "sm:col-span-2" : ""
-                }`}
+                className="glass sheen hover-lift group flex items-center justify-between rounded-2xl p-5 hover:bg-white/[0.06]"
               >
                 <div className="flex items-center gap-4">
                   <div className="glass-strong flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-500 group-hover:scale-105">
