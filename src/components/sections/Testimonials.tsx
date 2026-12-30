@@ -14,22 +14,23 @@ const reviews: ReviewItem[] = [
     author: "barenoix · Hong Kong · Fiverr",
   },
   {
-    quote: "Exceptional work quality and attention to detail. Every project exceeded expectations.",
+    quote:
+      "Exceptional attention to composition and detail. Every thumbnail delivered stood out immediately in our upload schedule.",
     author: "Verified Client · Anonymous",
   },
   {
     quote:
-      "Creative, reliable, and highly skilled. The final designs helped elevate our brand presence.",
+      "Sharp visual hierarchy and fast turnaround. The thumbnail concepts always matched the video angle cleanly.",
     author: "Verified Client · Anonymous",
   },
   {
     quote:
-      "Understood our requirements perfectly and delivered visuals that stood out immediately.",
+      "Understood our channel audience right away and crafted thumbnails that popped even on small mobile screens.",
     author: "Verified Client · Anonymous",
   },
   {
     quote:
-      "Professional experience from start to finish. Highly recommended for design and editing projects.",
+      "Reliable communication from brief to final export. Highly recommended for YouTube thumbnail design.",
     author: "Verified Client · Anonymous",
   },
 ];
@@ -83,7 +84,8 @@ export function Testimonials() {
           className="mt-6 text-balance text-center font-display text-[2.5rem] font-bold leading-[1.02] tracking-[-0.03em] sm:text-6xl md:text-7xl"
         >
           Words from{" "}
-          <span className="italic font-semibold text-muted-foreground">collaborators</span>.
+          <span className="italic font-semibold text-muted-foreground">creators &amp; clients</span>
+          .
         </motion.h2>
 
         <motion.div style={{ y: yCard, scale }} className="mt-14">

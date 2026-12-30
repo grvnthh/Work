@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { getRequestOrigin } from "@/lib/origin.functions";
 import { getPublishedPortfolio } from "@/lib/portfolio.functions";
 
-const FALLBACK_ORIGIN = "https://grvnth.lovable.app";
+const FALLBACK_ORIGIN = "https://grvnth.xyz";
 
 export const Route = createFileRoute("/work/$slug")({
   loader: async ({ params }) => {
@@ -34,8 +34,8 @@ export const Route = createFileRoute("/work/$slug")({
     const name = loaderData?.section.name ?? "Selected work";
     const description =
       loaderData?.section.description ||
-      `Explore selected ${name.toLowerCase()} projects and visual case studies by Granth Agrawal.`;
-    const title = `${name} — Granth Agrawal | Portfolio`;
+      `Explore selected ${name.toLowerCase()} thumbnails and visual case studies by Granth Agrawal.`;
+    const title = `${name} — Granth Agrawal | YouTube Thumbnail Designer`;
     const projects = loaderData?.projects ?? [];
     return {
       meta: [

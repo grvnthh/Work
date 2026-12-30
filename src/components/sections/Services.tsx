@@ -10,20 +10,46 @@ import { useRef, type MouseEvent } from "react";
 import { useIsFinePointer } from "@/hooks/use-mobile";
 import { Reveal } from "../Reveal";
 
-const services = [
+const niches = [
   {
     n: "01",
-    t: "Graphic Design",
-    d: "Bold, modern visuals that command attention across every surface.",
+    t: "Gaming",
+    d: "High-stakes focal subjects, clean silhouettes, and exaggerated visual tension for challenge, horror, and sandbox uploads.",
   },
-  { n: "02", t: "Video Editing", d: "Cinematic cuts, rhythm, and pacing that hold the viewer in." },
-  { n: "03", t: "Social Media Design", d: "Scroll-stopping creatives engineered for the feed." },
-  { n: "04", t: "Branding", d: "Identity systems with a distinct voice and lasting recall." },
-  { n: "05", t: "Thumbnail Design", d: "Click-worthy thumbnails crafted to drive watch-time." },
+  {
+    n: "02",
+    t: "Technology",
+    d: "Crisp hardware lighting, clean product hierarchy, and sharp visual hooks built to stand out in tech feeds.",
+  },
+  {
+    n: "03",
+    t: "Finance",
+    d: "High-trust authority framing, strong numerical contrast, and immediate story clarity without cluttered charts.",
+  },
+  {
+    n: "04",
+    t: "Education",
+    d: "Clear visual metaphors and structured curiosity gaps that translate complex topics into instant clicks.",
+  },
+  {
+    n: "05",
+    t: "Commentary",
+    d: "Expressive subject grading, tension-led pairing, and clear topic framing readable at phone size.",
+  },
   {
     n: "06",
-    t: "Motion Graphics",
-    d: "Animated typography and effects that bring stories to life.",
+    t: "Documentary",
+    d: "Moody cinematic lighting, atmospheric depth, and layered storytelling that sells long-form intrigue.",
+  },
+  {
+    n: "07",
+    t: "Vlogs",
+    d: "Authentic emotion, candid focal polish, and real-world stakes that feel natural instead of over-processed.",
+  },
+  {
+    n: "08",
+    t: "Entertainment",
+    d: "Big-concept staging, instant visual punchlines, and strong emotional contrast built for broad creator audiences.",
   },
 ];
 
@@ -36,7 +62,7 @@ const cardVariants: Variants = {
   },
 };
 
-function ServiceCard({ s }: { s: (typeof services)[number] }) {
+function NicheCard({ s }: { s: (typeof niches)[number] }) {
   const ref = useRef<HTMLDivElement>(null);
   const frameRef = useRef<number>(0);
   const isFinePointer = useIsFinePointer();
@@ -86,7 +112,7 @@ function ServiceCard({ s }: { s: (typeof services)[number] }) {
       onMouseMove={isFinePointer ? onMove : undefined}
       onMouseLeave={isFinePointer ? reset : undefined}
       style={isFinePointer ? { rotateX: srx, rotateY: sry, transformPerspective: 900 } : undefined}
-      className="glass card-glow sheen group relative h-full overflow-hidden rounded-3xl p-7 [transform-style:preserve-3d]"
+      className="glass sheen group relative h-full overflow-hidden rounded-3xl p-7 [transform-style:preserve-3d]"
     >
       <motion.div
         style={{ background: bg }}
@@ -133,17 +159,25 @@ export function Services() {
           <div>
             <Reveal>
               <p className="font-mono text-[0.65rem] uppercase tracking-[0.45em] text-muted-foreground">
-                ⟶ Services
+                ⟶ YouTube Thumbnail Design
               </p>
             </Reveal>
             <Reveal delay={0.1}>
               <h2 className="mt-6 font-display text-balance text-[2.5rem] font-bold leading-[1.02] tracking-[-0.03em] sm:text-6xl md:text-7xl">
-                Crafted across
+                One craft.
                 <br />
-                <span className="italic font-semibold text-muted-foreground">every medium.</span>
+                <span className="italic font-semibold text-muted-foreground">
+                  Eight creator niches.
+                </span>
               </h2>
             </Reveal>
           </div>
+          <Reveal delay={0.15}>
+            <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+              YouTube thumbnail design is the sole service I take on — adapted to how viewers in
+              each niche browse, compare, and click.
+            </p>
+          </Reveal>
         </motion.div>
 
         <motion.div
@@ -155,10 +189,10 @@ export function Services() {
             hidden: {},
             visible: { transition: { staggerChildren: 0.09, delayChildren: 0.1 } },
           }}
-          className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {services.map((s) => (
-            <ServiceCard key={s.n} s={s} />
+          {niches.map((s) => (
+            <NicheCard key={s.n} s={s} />
           ))}
         </motion.div>
       </div>

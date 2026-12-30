@@ -1921,9 +1921,9 @@ async function fetchServerCmsStoreWithTimeout(
   }
 }
 
-export async function loadSynchronizedCmsState(
-  options?: { readOnly?: boolean },
-): Promise<ResolvedCanvasCmsState> {
+export async function loadSynchronizedCmsState(options?: {
+  readOnly?: boolean;
+}): Promise<ResolvedCanvasCmsState> {
   const readOnly = Boolean(options?.readOnly);
   if (pendingPushPromise) {
     await Promise.race([
@@ -2096,6 +2096,7 @@ export function mutateAddCanvasItems(
     const created: PortfolioCanvasProject = {
       id: itemId,
       title: (raw.title || "Untitled Work").trim(),
+      category: raw.category?.trim() || undefined,
       description: (raw.description || "").trim(),
       year: (raw.year || new Date().getFullYear().toString()).trim(),
       mediaType,
@@ -2166,6 +2167,7 @@ export function mutateSwapCanvasItemPositions(idA: string, idB: string): Resolve
 export function mutateUpdateCanvasItem(payload: {
   id: string;
   title?: string;
+  category?: string;
   description?: string;
   year?: string;
   externalUrl?: string;
@@ -2185,6 +2187,7 @@ export function mutateUpdateCanvasItem(payload: {
     store.addedItems[addedIndex] = {
       ...current,
       ...(payload.title !== undefined ? { title: payload.title.trim() || current.title } : {}),
+      ...(payload.category !== undefined ? { category: payload.category.trim() || undefined } : {}),
       ...(payload.description !== undefined ? { description: payload.description.trim() } : {}),
       ...(payload.year !== undefined ? { year: payload.year.trim() } : {}),
       ...(payload.externalUrl !== undefined
@@ -2207,6 +2210,7 @@ export function mutateUpdateCanvasItem(payload: {
     store.overrides[payload.id] = {
       ...prevOverride,
       ...(payload.title !== undefined ? { title: payload.title.trim() } : {}),
+      ...(payload.category !== undefined ? { category: payload.category.trim() || undefined } : {}),
       ...(payload.description !== undefined ? { description: payload.description.trim() } : {}),
       ...(payload.year !== undefined ? { year: payload.year.trim() } : {}),
       ...(payload.externalUrl !== undefined

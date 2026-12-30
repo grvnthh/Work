@@ -16,61 +16,12 @@ const channels = [
     ),
   },
   {
-    name: "Instagram",
-    href: "https://instagram.com/grvnthh",
-    handle: "@grvnthh",
-    icon: (
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <rect x="3" y="3" width="18" height="18" rx="5" />
-        <circle cx="12" cy="12" r="4" />
-        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
-      </svg>
-    ),
-  },
-  {
-    name: "LinkedIn",
-    href: "https://linkedin.com/in/granth-agrawal-8926a039a",
-    handle: "Granth Agrawal",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-        <path d="M19 3a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14M8.34 17.34V10.5H6.17v6.84h2.17M7.25 9.5a1.26 1.26 0 100-2.52 1.26 1.26 0 000 2.52m10.92 7.84v-3.75c0-1.96-1.05-2.87-2.45-2.87-1.13 0-1.64.62-1.92 1.06v-.91h-2.17v6.84h2.17v-3.82c0-.94.18-1.85 1.34-1.85 1.15 0 1.16 1.07 1.16 1.91v3.76h2.17" />
-      </svg>
-    ),
-  },
-  {
-    name: "Fiverr",
-    href: "https://www.fiverr.com/s/7j1aPx4",
-    handle: "@grvnth",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-        <path d="M12.25 3.5H10.25A4.5 4.5 0 0 0 5.75 8V9H3.75V12H5.75V17.5H3.75V20.5H11.25V17.5H9.25V12H14.75V17.5H13V20.5H20.25V17.5H18.25V9H9.25V8A1.5 1.5 0 0 1 10.75 6.5H12.25V3.5Z" />
-        <circle cx="16.5" cy="5.25" r="2" />
-      </svg>
-    ),
-  },
-  {
-    name: "YouTube",
-    href: "https://www.youtube.com/@grvnth",
-    handle: "@grvnth",
-    icon: (
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
-        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-      </svg>
-    ),
-  },
-  {
-    name: "X",
-    href: "https://x.com/GRVNTH",
-    handle: "@GRVNTH",
+    name: "LINE",
+    href: "https://line.me/ti/p/~grvnth",
+    handle: "grvnth",
     icon: (
       <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
-        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314" />
       </svg>
     ),
   },
@@ -103,9 +54,9 @@ export function Contact() {
           </p>
         </Reveal>
         <h2 className="mt-6 text-center font-display text-5xl leading-[1.05] tracking-tight sm:text-7xl md:text-8xl">
-          <TextReveal text="Let's make" delay={0.05} className="block" />
+          <TextReveal text="Let's design" delay={0.05} className="block" />
           <TextReveal
-            text="something great."
+            text="your next click."
             delay={0.2}
             className="block italic text-muted-foreground"
           />
@@ -124,7 +75,7 @@ export function Contact() {
         </Reveal>
 
         <Reveal delay={0.35}>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {channels.map((c, index) => (
               <a
                 key={c.name}
@@ -132,18 +83,22 @@ export function Contact() {
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`glass sheen hover-lift group flex items-center justify-between rounded-2xl p-5 hover:bg-white/[0.06] ${
-                  channels.length % 2 === 1 && index === channels.length - 1 ? "sm:col-span-2" : ""
+                  channels.length % 2 === 1 && index === channels.length - 1
+                    ? "sm:col-span-2 lg:col-span-1"
+                    : ""
                 }`}
               >
-                <div className="flex items-center gap-4">
-                  <div className="glass-strong flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-500 group-hover:scale-105">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="glass-strong flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-transform duration-500 group-hover:scale-105">
                     {c.icon}
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">
                       {c.name}
                     </div>
-                    <div className="mt-1 text-sm font-medium tracking-tight">{c.handle}</div>
+                    <div className="mt-1 truncate text-sm font-medium tracking-tight">
+                      {c.handle}
+                    </div>
                   </div>
                 </div>
                 <svg

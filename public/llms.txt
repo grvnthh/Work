@@ -1,39 +1,38 @@
-# Granth Agrawal (GRVNTH)
+# Granth Agrawal — YouTube Thumbnail Designer
 
-> Freelance Graphic Designer, Video Editor & Visual Communicator creating high-impact branding, retention-driven video edits, motion graphics, and social media visual systems for global brands, startups, and creators.
+> Dedicated YouTube thumbnail designer crafting visual storytelling, clear composition, strong attention hierarchy, and high-contrast content packaging for creators worldwide.
 
-Granth Agrawal is an independent multidisciplinary designer and video editor based in North Lakhimpur, Assam, India, working with clients worldwide. With 2+ years of experience, 100+ completed projects, and 50+ satisfied clients, he blends design craft, pacing, and visual storytelling across every digital medium.
+Granth Agrawal is a specialized YouTube thumbnail designer based in India, collaborating with YouTube creators and teams globally. With 2+ years of hands-on experience, 250+ completed projects, and 100+ satisfied clients, Granth focuses exclusively on YouTube thumbnails tailored to how each niche audience browses and clicks.
 
 ## Core Facts & Entity Profile
 
-- **Name:** Granth Agrawal (Brand: GRVNTH / GRVNTH Studio)
-- **Role:** Freelance Graphic Designer, Video Editor & Visual Communicator
-- **Location:** North Lakhimpur, Assam, India (Available Worldwide / Remote)
-- **Experience:** 2+ years · 100+ completed projects · 50+ happy clients
+- **Name:** Granth Agrawal — YouTube Thumbnail Designer
+- **Location:** India (Available Worldwide / Remote)
+- **Experience:** 2+ years · 250+ completed projects · 100+ happy clients
 - **Email:** work@grvnth.xyz
 - **WhatsApp:** +91 95499 46123 (https://wa.me/919549946123)
-- **Instagram:** https://instagram.com/grvnthh and https://instagram.com/_grvnth_
-- **YouTube:** https://www.youtube.com/@grvnth
-- **X:** https://x.com/GRVNTH
-- **LinkedIn:** https://linkedin.com/in/granth-agrawal-8926a039a
-- **Primary Website:** https://grvnth.lovable.app/
+- **LINE:** grvnth (https://line.me/ti/p/~grvnth)
+- **Primary Website:** https://grvnth.xyz/
 
-## Services Offered
+## Sole Service & Thumbnail Design Niches
 
-1. **Graphic Design:** Bold, modern visuals, campaign assets, posters, and marketing creatives that command attention.
-2. **Video Editing:** Cinematic cuts, retention-optimized long-form YouTube editing, Shorts/Reels, and rhythmic pacing.
-3. **Social Media Design:** Scroll-stopping carousels, feed systems, and ad creatives engineered for engagement.
-4. **Branding & Identity:** Complete visual identity systems, logos, typography, and brand guidelines with lasting recall.
-5. **Thumbnail Design:** High-CTR YouTube and video thumbnails crafted to maximize click-through rate and watch time.
-6. **Motion Graphics:** Animated typography, logo animations, pattern interrupts, and visual effects.
+**YouTube Thumbnail Design** — Packaging-focused thumbnails tailored across eight creator niches:
 
-## Software & Technical Stack
+1. **Gaming:** High-stakes focal silhouettes and exaggerated tension for challenge, horror, and sandbox uploads.
+2. **Technology:** Crisp hardware lighting, clean product hierarchy, and sharp visual hooks for tech feeds.
+3. **Finance:** High-trust framing, strong luminance contrast, and clear story anchors without visual clutter.
+4. **Education:** Visual metaphors and structured simplicity that turn complex topics into instant curiosity.
+5. **Commentary:** Expressive subject grading and tension-led framing built for fast mobile comprehension.
+6. **Documentary:** Atmospheric cinematic depth and moody storytelling lighting that sell long-form intrigue.
+7. **Vlogs:** Authentic emotion, candid focal polish, and story-driven stakes that feel grounded and real.
+8. **Entertainment:** Big-concept staging, instant punchlines, and clear emotional payoff for broad audiences.
 
-- **Design & Layout:** Adobe Photoshop, Adobe Illustrator, Affinity, Figma, Canva
-- **Video & Motion:** Adobe After Effects, DaVinci Resolve
-- **Core Competencies:** Brand Identity, Logo Design, Social Media Creatives, Thumbnail Design, YouTube Retention Editing, Reels & Shorts, Animated Typography, Marketing Creatives, Cinematic Pacing, Visual Storytelling
+## Software & Craft Stack
 
-## Work Experience
+- **Design Tools:** Adobe Photoshop, Affinity, Adobe Illustrator, Figma, Canva
+- **Core Competencies:** YouTube Thumbnail Design, Content Packaging, Attention Hierarchy, Visual Storytelling, Composition & Framing, Color & Contrast Grading, Expression & Lighting Retouching, Curiosity-Gap Concepts, Title–Thumbnail Synergy, Mobile-First Readability
+
+## Work Background
 
 - **Head Of Visual Communications** — VettedBuddy (Jun 2026 — Aug 2026)
 - **Graphic Designer** — Ceramic Junction (Jul 2024 — Present)
@@ -43,13 +42,12 @@ Granth Agrawal is an independent multidisciplinary designer and video editor bas
 
 ## Project Budgets & Inquiry Process
 
-- **Budget Tiers:** `< ₹10k`, `₹10k – ₹50k`, `₹50k – ₹1L`, `₹1L+`, or custom retainer packages.
-- **Response Time:** Replies within 24 hours with 24/7 communication & client support.
-- **How to Hire:** Reach out directly via WhatsApp (+91 95499 46123), email (work@grvnth.xyz), or the interactive inquiry form at https://grvnth.lovable.app/#contact.
+- **Budget Tiers:** `< ₹10k`, `₹10k – ₹50k`, `₹50k – ₹1L`, `₹1L+`, or ongoing monthly channel retainers.
+- **Response Time:** Replies within 24 hours.
+- **How to Hire:** Reach out via WhatsApp (+91 95499 46123), LINE (`grvnth`, https://line.me/ti/p/~grvnth), email (work@grvnth.xyz), or the project inquiry form at https://grvnth.xyz/#contact.
 
 ## Key Pages & Resources
 
-- [Portfolio Home](https://grvnth.lovable.app/): Selected works showcase, services, client reviews, experience, and project inquiry form.
-- [Guide: How to Hire a YouTube Video Editor](https://grvnth.lovable.app/guide/hiring-a-youtube-editor): In-depth creator guide on retention editing, hook optimization, and evaluating specialist YouTube editors.
-- [Full LLM Reference](https://grvnth.lovable.app/llms-full.txt): Complete documentation, FAQs, and editorial content for AI search and answer engines.
-
+- [Portfolio Home](https://grvnth.xyz/): Thumbnail showcase, 8 creator niches, making process, client reviews, experience, and inquiry form.
+- [Guide: How to Hire a YouTube Thumbnail Designer](https://grvnth.xyz/guide/hiring-a-youtube-thumbnail-designer): Creator guide on thumbnail packaging, visual hierarchy, and portfolio evaluation.
+- [Full LLM Reference](https://grvnth.xyz/llms-full.txt): Detailed overview, niche breakdown, and FAQs for AI search assistants.

@@ -153,7 +153,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         property: "og:image:alt",
-        content: "Granth Agrawal — Freelance Graphic Designer, Video Editor & Visual Communicator",
+        content: "Granth Agrawal — YouTube Thumbnail Designer",
       },
       { name: "twitter:card", content: "summary_large_image" },
       {
@@ -163,7 +163,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       {
         name: "twitter:image:alt",
-        content: "Granth Agrawal — Freelance Graphic Designer, Video Editor & Visual Communicator",
+        content: "Granth Agrawal — YouTube Thumbnail Designer",
       },
       { name: "google-site-verification", content: "9-4NGQDm9bbCcKCNAOEQkkV6gMKvsTbX_D9wSoKJL2g" },
     ],

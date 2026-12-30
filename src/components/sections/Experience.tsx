@@ -29,27 +29,19 @@ const roles = [
   },
 ];
 
-const tools = [
-  "Adobe Photoshop",
-  "Adobe Illustrator",
-  "Affinity",
-  "Adobe After Effects",
-  "DaVinci Resolve",
-  "Figma",
-  "Canva",
-];
+const tools = ["Adobe Photoshop", "Affinity", "Adobe Illustrator", "Figma", "Canva"];
 
 const skills = [
-  "Brand Identity",
-  "Logo Design",
-  "Social Media Creatives",
-  "Thumbnail Design",
-  "YouTube Retention Editing",
-  "Reels & Shorts",
-  "Animated Typography",
-  "Marketing Creatives",
-  "Cinematic Pacing",
+  "YouTube Thumbnail Design",
+  "Content Packaging",
+  "Attention Hierarchy",
   "Visual Storytelling",
+  "Composition & Framing",
+  "Color & Contrast Grading",
+  "Expression & Lighting Retouching",
+  "Curiosity-Gap Concepts",
+  "Title–Thumbnail Synergy",
+  "Mobile-First Readability",
 ];
 
 const languages = [
@@ -83,7 +75,7 @@ export function Experience() {
               <StaggerItem key={r.org}>
                 <motion.div
                   whileHover={{ x: 6, transition: { type: "spring", stiffness: 260, damping: 18 } }}
-                  className="glass card-glow sheen group relative overflow-hidden rounded-2xl p-6"
+                  className="glass sheen group relative overflow-hidden rounded-2xl p-6"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>

@@ -65,6 +65,86 @@ import {
 
 const LEGACY_AUTH_STORAGE_KEY = "grvnth_cms_auth_token_v8";
 
+const THUMBNAIL_CATEGORIES = [
+  "Gaming",
+  "Technology",
+  "Finance",
+  "Education",
+  "Commentary",
+  "Documentary",
+  "Vlogs",
+  "Entertainment",
+] as const;
+
+function CategoryField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (nextValue: string) => void;
+}) {
+  const normalized = value.trim().toLowerCase();
+
+  return (
+    <div>
+      <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
+        Category (Optional)
+      </label>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="e.g. Gaming, Technology, Finance, Documentary..."
+        maxLength={60}
+        className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
+      />
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {THUMBNAIL_CATEGORIES.map((category) => {
+          const isSelected = normalized === category.toLowerCase();
+          return (
+            <button
+              key={category}
+              type="button"
+              onClick={() => onChange(isSelected ? "" : category)}
+              className={`rounded-full border px-2.5 py-1 text-[0.68rem] font-medium transition-colors ${
+                isSelected
+                  ? "border-white/50 bg-white/15 text-foreground"
+                  : "border-white/10 bg-white/5 text-muted-foreground hover:border-white/30 hover:text-foreground"
+              }`}
+            >
+              {category}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MakingNoteField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (nextValue: string) => void;
+}) {
+  return (
+    <div>
+      <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
+        How I Made This Thumbnail (Optional)
+      </label>
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Share the concept, lighting/cutout workflow, contrast choices, or why you designed it this way..."
+        rows={3}
+        maxLength={1200}
+        className="w-full resize-y rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground placeholder:text-muted-foreground/50 focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
+      />
+    </div>
+  );
+}
+
 export function PortfolioAdmin() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [checkingAuth, setCheckingAuth] = useState<boolean>(true);
@@ -131,6 +211,8 @@ export function PortfolioAdmin() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isModalFileUploading, setIsModalFileUploading] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [newCategory, setNewCategory] = useState("");
+  const [newDescription, setNewDescription] = useState("");
   const [newYear, setNewYear] = useState(() => new Date().getFullYear().toString());
   const [newMediaType, setNewMediaType] = useState<PortfolioMediaType>("image");
   const [newMediaUrl, setNewMediaUrl] = useState("");
@@ -142,6 +224,8 @@ export function PortfolioAdmin() {
   // Edit Item Modal
   const [editingItem, setEditingItem] = useState<PortfolioCanvasProject | null>(null);
   const [editTitle, setEditTitle] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editDescription, setEditDescription] = useState("");
   const [editYear, setEditYear] = useState("");
   const [editMediaType, setEditMediaType] = useState<PortfolioMediaType>("image");
   const [editExternalUrl, setEditExternalUrl] = useState("");
@@ -292,6 +376,72 @@ export function PortfolioAdmin() {
     [],
   );
 
+  const processModalSelectedFile = useCallback(async (file: File, forceFreshTitle = false) => {
+    if (!isSupportedPortfolioFile(file)) {
+      toast.error("Please select a valid image, video, or PDF file");
+      return;
+    }
+    const detectedType = detectFileMediaType(file);
+    setNewMediaType(detectedType);
+    const rawBase = file.name.replace(/\.[^/.]+$/, "");
+    const fallbackTitle =
+      detectedType === "video"
+        ? "Studio Video"
+        : detectedType === "pdf"
+          ? "Studio Document"
+          : "Thumbnail Design";
+    const cleanDefaultTitle = rawBase.replace(/[-_]+/g, " ").trim() || fallbackTitle;
+    const formattedTitle = cleanDefaultTitle.charAt(0).toUpperCase() + cleanDefaultTitle.slice(1);
+    if (forceFreshTitle) {
+      setNewTitle(formattedTitle);
+    } else {
+      setNewTitle((prev) => prev || formattedTitle);
+    }
+
+    setIsModalFileUploading(true);
+    setUploadPercent(10);
+    setUploadStatusText(`Uploading ${file.name}...`);
+
+    try {
+      const descriptors = await uploadMediaFilesToCms([file], (pct, text) => {
+        setUploadPercent(pct);
+        setUploadStatusText(text);
+      });
+      const desc = descriptors[0];
+      if (desc) {
+        setNewMediaType(desc.mediaType);
+        setNewMediaUrl(desc.url);
+        setNewVideoUrl(desc.mediaType === "video" ? desc.url : "");
+        setNewWidth(desc.width);
+        setNewHeight(desc.height);
+        setNewTitle((prev) => prev || desc.title.charAt(0).toUpperCase() + desc.title.slice(1));
+        toast.success(`Ready to publish ${file.name}`);
+      }
+    } catch {
+      toast.error("Failed to upload file");
+    } finally {
+      setIsModalFileUploading(false);
+      window.setTimeout(() => {
+        setUploadPercent(null);
+        setUploadStatusText(null);
+      }, 500);
+    }
+  }, []);
+
+  const openAddModalWithFile = useCallback(
+    (file: File) => {
+      setNewTitle("");
+      setNewCategory("");
+      setNewDescription("");
+      setNewMediaUrl("");
+      setNewVideoUrl("");
+      setNewExternalUrl("");
+      setIsAddModalOpen(true);
+      void processModalSelectedFile(file, true);
+    },
+    [processModalSelectedFile],
+  );
+
   // Global window file drag listeners so dropping files anywhere on the screen works
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -325,7 +475,12 @@ export function PortfolioAdmin() {
       setIsWindowFileDragging(false);
       if (!hasFiles(e)) return;
       e.preventDefault();
-      if (e.dataTransfer?.files && e.dataTransfer.files.length > 0 && !isAddModalOpen) {
+      if (e.dataTransfer?.files && e.dataTransfer.files.length === 1 && !isAddModalOpen) {
+        const file = e.dataTransfer.files[0];
+        if (file) openAddModalWithFile(file);
+        return;
+      }
+      if (e.dataTransfer?.files && e.dataTransfer.files.length > 1 && !isAddModalOpen) {
         void handleDirectDropFilesUpload(e.dataTransfer.files);
       }
     };
@@ -340,7 +495,7 @@ export function PortfolioAdmin() {
       window.removeEventListener("dragleave", onWindowDragLeave);
       window.removeEventListener("drop", onWindowDrop);
     };
-  }, [isAuthenticated, isAddModalOpen, handleDirectDropFilesUpload]);
+  }, [isAuthenticated, isAddModalOpen, handleDirectDropFilesUpload, openAddModalWithFile]);
 
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
@@ -428,57 +583,6 @@ export function PortfolioAdmin() {
     toast.success("Cleared all showcase items");
   };
 
-  const processModalSelectedFile = async (file: File) => {
-    if (!isSupportedPortfolioFile(file)) {
-      toast.error("Please select a valid image, video, or PDF file");
-      return;
-    }
-    const detectedType = detectFileMediaType(file);
-    setNewMediaType(detectedType);
-    const rawBase = file.name.replace(/\.[^/.]+$/, "");
-    const fallbackTitle =
-      detectedType === "video"
-        ? "Studio Video"
-        : detectedType === "pdf"
-          ? "Studio Document"
-          : "Studio Artwork";
-    const cleanDefaultTitle = rawBase.replace(/[-_]+/g, " ").trim() || fallbackTitle;
-    if (!newTitle) {
-      setNewTitle(cleanDefaultTitle.charAt(0).toUpperCase() + cleanDefaultTitle.slice(1));
-    }
-
-    setIsModalFileUploading(true);
-    setUploadPercent(10);
-    setUploadStatusText(`Uploading ${file.name}...`);
-
-    try {
-      const descriptors = await uploadMediaFilesToCms([file], (pct, text) => {
-        setUploadPercent(pct);
-        setUploadStatusText(text);
-      });
-      const desc = descriptors[0];
-      if (desc) {
-        setNewMediaType(desc.mediaType);
-        setNewMediaUrl(desc.url);
-        setNewVideoUrl(desc.mediaType === "video" ? desc.url : "");
-        setNewWidth(desc.width);
-        setNewHeight(desc.height);
-        if (!newTitle) {
-          setNewTitle(desc.title.charAt(0).toUpperCase() + desc.title.slice(1));
-        }
-        toast.success(`Ready to publish ${file.name}`);
-      }
-    } catch {
-      toast.error("Failed to upload file");
-    } finally {
-      setIsModalFileUploading(false);
-      window.setTimeout(() => {
-        setUploadPercent(null);
-        setUploadStatusText(null);
-      }, 500);
-    }
-  };
-
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -496,8 +600,15 @@ export function PortfolioAdmin() {
   };
 
   const handleQuickDropInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      void handleDirectDropFilesUpload(e.target.files);
+    const files = e.target.files;
+    if (files && files.length === 1) {
+      const file = files[0];
+      e.target.value = "";
+      if (file) openAddModalWithFile(file);
+      return;
+    }
+    if (files && files.length > 1) {
+      void handleDirectDropFilesUpload(files);
       e.target.value = "";
     }
   };
@@ -525,7 +636,8 @@ export function PortfolioAdmin() {
     const newItem = {
       id,
       title: newTitle.trim() || "Untitled Work",
-      description: "",
+      category: newCategory.trim() || undefined,
+      description: newDescription.trim(),
       year: newYear.trim() || new Date().getFullYear().toString(),
       mediaType: resolvedType,
       imageUrl: trimmedUrl,
@@ -541,6 +653,8 @@ export function PortfolioAdmin() {
       broadcastCanvasCmsUpdate(localRes.items, id);
       setIsAddModalOpen(false);
       setNewTitle("");
+      setNewCategory("");
+      setNewDescription("");
       setNewMediaUrl("");
       setNewVideoUrl("");
       setNewExternalUrl("");
@@ -557,6 +671,8 @@ export function PortfolioAdmin() {
   const openEditModal = (item: PortfolioCanvasProject) => {
     setEditingItem(item);
     setEditTitle(item.title);
+    setEditCategory(item.category || "");
+    setEditDescription(item.description || "");
     setEditYear(item.year || new Date().getFullYear().toString());
     setEditMediaType(resolveCanvasMediaType(item));
     setEditExternalUrl(item.externalUrl || "");
@@ -572,6 +688,8 @@ export function PortfolioAdmin() {
     const payload = {
       id: editingItem.id,
       title: editTitle,
+      category: editCategory,
+      description: editDescription,
       year: editYear,
       mediaType: editMediaType,
       videoUrl: editMediaType === "video" ? editingItem.videoUrl || editingItem.imageUrl : "",
@@ -667,8 +785,10 @@ export function PortfolioAdmin() {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
         const matchesTitle = item.title.toLowerCase().includes(q);
+        const matchesCategory = (item.category || "").toLowerCase().includes(q);
         const matchesYear = (item.year || "").toLowerCase().includes(q);
-        return matchesTitle || matchesYear;
+        const matchesDescription = (item.description || "").toLowerCase().includes(q);
+        return matchesTitle || matchesCategory || matchesYear || matchesDescription;
       }
       return true;
     });
@@ -796,8 +916,8 @@ export function PortfolioAdmin() {
               Drop Media Anywhere to Publish
             </h2>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Release your videos, images, or PDFs anywhere on the screen to stream and publish
-              them immediately to the Showcase.
+              Release your videos, images, or PDFs anywhere on the screen to stream and publish them
+              immediately to the Showcase.
             </p>
           </div>
         </div>
@@ -942,7 +1062,12 @@ export function PortfolioAdmin() {
               setIsDropzoneActive(false);
               windowDragCounterRef.current = 0;
               setIsWindowFileDragging(false);
-              if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+              if (e.dataTransfer.files && e.dataTransfer.files.length === 1) {
+                const file = e.dataTransfer.files[0];
+                if (file) openAddModalWithFile(file);
+                return;
+              }
+              if (e.dataTransfer.files && e.dataTransfer.files.length > 1) {
                 void handleDirectDropFilesUpload(e.dataTransfer.files);
               }
             }}
@@ -1212,6 +1337,19 @@ export function PortfolioAdmin() {
                         )}
                       </button>
                     )}
+
+                    {/* Category Overlay Pill */}
+                    {project.category?.trim() && (
+                      <div
+                        className={`pointer-events-none absolute bottom-2.5 left-2.5 z-10 flex items-end ${
+                          isVid || isPdf ? "right-28" : "right-2.5"
+                        }`}
+                      >
+                        <span className="max-w-full truncate rounded-md border border-white/15 bg-black/75 px-2 py-0.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-white/95 backdrop-blur-md">
+                          {project.category.trim()}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Card Footer */}
@@ -1227,6 +1365,11 @@ export function PortfolioAdmin() {
                           {project.width} × {project.height}
                         </span>
                       </div>
+                      {project.description?.trim() && (
+                        <p className="mt-2 line-clamp-2 text-[0.72rem] leading-relaxed text-muted-foreground/85">
+                          {project.description}
+                        </p>
+                      )}
                     </div>
 
                     <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5">
@@ -1315,7 +1458,9 @@ export function PortfolioAdmin() {
                   }`}
                 >
                   <UploadCloud className="h-5 w-5 text-emerald-400" />
-                  <span>Drag &amp; Drop Video(s), Image(s), or PDF(s) Here, or Click to Browse</span>
+                  <span>
+                    Drag &amp; Drop Video(s), Image(s), or PDF(s) Here, or Click to Browse
+                  </span>
                 </div>
                 {uploadPercent !== null && (
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -1418,10 +1563,18 @@ export function PortfolioAdmin() {
                 </div>
               </div>
 
+              <CategoryField value={newCategory} onChange={setNewCategory} />
+
+              <MakingNoteField value={newDescription} onChange={setNewDescription} />
+
               <div className="mt-6 flex items-center justify-end gap-3 pt-3">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={() => {
+                    setIsAddModalOpen(false);
+                    setNewCategory("");
+                    setNewDescription("");
+                  }}
                   className="min-h-[40px] rounded-xl border border-white/10 px-4 py-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Cancel
@@ -1451,7 +1604,7 @@ export function PortfolioAdmin() {
               Edit &quot;{editingItem.title}&quot;
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Update title, year, external link, or aspect ratio dimensions.
+              Update title, category, year, notes, or aspect ratio dimensions.
             </p>
 
             <form onSubmit={handleSaveEdit} className="mt-5 space-y-4">
@@ -1536,6 +1689,10 @@ export function PortfolioAdmin() {
                   <option value="pdf">PDF Document</option>
                 </select>
               </div>
+
+              <CategoryField value={editCategory} onChange={setEditCategory} />
+
+              <MakingNoteField value={editDescription} onChange={setEditDescription} />
 
               <div className="mt-6 flex items-center justify-end gap-3 pt-3">
                 <button

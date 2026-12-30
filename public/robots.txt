@@ -31,5 +31,5 @@ Allow: /
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://grvnth.lovable.app/sitemap.xml
+Sitemap: https://grvnth.xyz/sitemap.xml
 

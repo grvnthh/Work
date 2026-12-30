@@ -1,10 +1,10 @@
 import { motion, useMotionValue, useScroll, useSpring, useTransform } from "framer-motion";
-import { ArrowDown, ArrowUpRight, Mail, ShoppingBag, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Mail, Sparkles } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Magnetic, Reveal } from "../Reveal";
 
-const line1 = ["Turning", "Ideas"];
-const line2 = ["Into", "Impact."];
+const line1 = ["Designing", "Thumbnails"];
+const line2 = ["That", "Earn", "Attention."];
 
 export function Hero() {
   const ref = useRef<HTMLDivElement>(null);
@@ -76,7 +76,7 @@ export function Hero() {
 
       <motion.div
         style={{ opacity, y: heroY }}
-        className="relative z-10 mx-auto max-w-5xl text-center"
+        className="relative z-10 mx-auto max-w-6xl text-center"
       >
         <Reveal>
           <div className="glass mx-auto mb-8 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">
@@ -87,19 +87,17 @@ export function Hero() {
               />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-foreground" />
             </span>
-            Available for new projects
+            Available for thumbnail projects
           </div>
         </Reveal>
 
-        <h1 className="font-display text-balance text-5xl leading-[0.95] tracking-tight sm:text-7xl md:text-[7.5rem]">
-          <span className="sr-only">
-            Granth Agrawal — Freelance Graphic Designer & Video Editor.{" "}
-          </span>
+        <h1 className="font-display text-balance text-[2.1rem] leading-[0.96] tracking-tight sm:text-[3.75rem] md:text-[4.75rem] lg:text-[6rem] xl:text-[6.75rem]">
+          <span className="sr-only">Granth Agrawal — YouTube Thumbnail Designer. </span>
           <span className="block overflow-hidden pb-[0.24em] -mb-[0.18em]">
             {line1.map((w, i) => (
               <motion.span
                 key={w}
-                className="mr-3 inline-block sm:mr-4"
+                className="mr-2.5 inline-block sm:mr-4"
                 initial={{ y: "130%", opacity: 0, rotate: 6 }}
                 animate={{ y: 0, opacity: 1, rotate: 0 }}
                 transition={{ duration: 1.1, delay: 0.25 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
@@ -112,7 +110,9 @@ export function Hero() {
             {line2.map((w, i) => (
               <motion.span
                 key={w}
-                className={`mr-3 inline-block sm:mr-4 ${i === 0 ? "italic text-muted-foreground" : "animate-text-shine"}`}
+                className={`mr-2.5 inline-block sm:mr-4 ${
+                  i < line2.length - 1 ? "italic text-muted-foreground" : "animate-text-shine"
+                }`}
                 initial={{ y: "130%", opacity: 0, rotate: 6 }}
                 animate={{ y: 0, opacity: 1, rotate: 0 }}
                 transition={{ duration: 1.1, delay: 0.6 + i * 0.12, ease: [0.22, 1, 0.36, 1] }}
@@ -125,62 +125,40 @@ export function Hero() {
 
         <Reveal delay={0.95}>
           <p className="mx-auto mt-8 max-w-2xl text-balance text-base leading-[1.7] text-muted-foreground sm:text-lg">
-            Helping brands, creators, businesses, startups, and personal brands stand out through
-            impactful visuals and content.
+            Helping YouTube creators package their content through strategic composition, clear
+            visual storytelling, and thumbnails built to win the click.
           </p>
         </Reveal>
 
         <Reveal delay={1.1}>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:mt-10 sm:gap-3.5">
-            {/* Upper Two: Matching Glass Style */}
-            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
-              <Magnetic strength={0.3}>
-                <motion.a
-                  href="#work"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="glass-strong group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full border border-white/20 bg-white/[0.06] px-5 py-3 text-xs font-semibold tracking-wide text-foreground shadow-[0_0_25px_-5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:border-white/40 hover:bg-white/[0.12] hover:shadow-[0_0_35px_-5px_rgba(255,255,255,0.22)] sm:px-7 sm:py-3.5 sm:text-sm"
-                >
-                  <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                  <Sparkles className="relative h-3.5 w-3.5 text-foreground/80 transition-transform duration-300 group-hover:scale-110 sm:h-4 sm:w-4" />
-                  <span className="relative">Explore Work</span>
-                  <ArrowDown className="relative h-3.5 w-3.5 text-muted-foreground transition-transform duration-300 group-hover:translate-y-0.5 group-hover:text-foreground sm:h-4 sm:w-4" />
-                </motion.a>
-              </Magnetic>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:mt-10 sm:gap-3.5">
+            <Magnetic strength={0.3}>
+              <motion.a
+                href="#work"
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                className="glass-strong group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full border border-white/20 bg-white/[0.06] px-6 py-3 text-xs font-semibold tracking-wide text-foreground shadow-[0_0_25px_-5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:border-white/40 hover:bg-white/[0.12] hover:shadow-[0_0_35px_-5px_rgba(255,255,255,0.22)] sm:px-7 sm:py-3.5 sm:text-sm"
+              >
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                <Sparkles className="relative h-3.5 w-3.5 text-foreground/80 transition-transform duration-300 group-hover:scale-110 sm:h-4 sm:w-4" />
+                <span className="relative">View Thumbnails</span>
+                <ArrowDown className="relative h-3.5 w-3.5 text-muted-foreground transition-transform duration-300 group-hover:translate-y-0.5 group-hover:text-foreground sm:h-4 sm:w-4" />
+              </motion.a>
+            </Magnetic>
 
-              <Magnetic strength={0.3}>
-                <motion.a
-                  href="https://shop.grvnth.xyz"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="glass-strong group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full border border-white/20 bg-white/[0.06] px-5 py-3 text-xs font-semibold tracking-wide text-foreground shadow-[0_0_25px_-5px_rgba(255,255,255,0.12)] transition-all duration-300 hover:border-white/40 hover:bg-white/[0.12] hover:shadow-[0_0_35px_-5px_rgba(255,255,255,0.22)] sm:px-7 sm:py-3.5 sm:text-sm"
-                >
-                  <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                  <ShoppingBag className="relative h-3.5 w-3.5 text-foreground/80 transition-transform duration-300 group-hover:scale-110 sm:h-4 sm:w-4" />
-                  <span className="relative">Visit Shop</span>
-                  <ArrowUpRight className="relative h-3.5 w-3.5 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-foreground sm:h-4 sm:w-4" />
-                </motion.a>
-              </Magnetic>
-            </div>
-
-            {/* Below One: Solid White Style */}
-            <div className="flex items-center justify-center">
-              <Magnetic strength={0.3}>
-                <motion.a
-                  href="#contact"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full bg-foreground px-7 py-3 text-xs font-semibold tracking-wide text-background shadow-[0_0_30px_-5px_rgba(255,255,255,0.35)] transition-all duration-300 hover:bg-foreground/90 hover:shadow-[0_0_40px_-3px_rgba(255,255,255,0.5)] sm:px-8 sm:py-3.5 sm:text-sm"
-                >
-                  <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-black/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
-                  <Mail className="relative h-3.5 w-3.5 text-background transition-transform duration-300 group-hover:scale-110 sm:h-4 sm:w-4" />
-                  <span className="relative">Contact Me</span>
-                  <ArrowUpRight className="relative h-3.5 w-3.5 text-background/70 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-background sm:h-4 sm:w-4" />
-                </motion.a>
-              </Magnetic>
-            </div>
+            <Magnetic strength={0.3}>
+              <motion.a
+                href="#contact"
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                className="group relative inline-flex min-h-[44px] items-center justify-center gap-2 overflow-hidden rounded-full bg-foreground px-7 py-3 text-xs font-semibold tracking-wide text-background shadow-[0_0_30px_-5px_rgba(255,255,255,0.35)] transition-all duration-300 hover:bg-foreground/90 hover:shadow-[0_0_40px_-3px_rgba(255,255,255,0.5)] sm:px-8 sm:py-3.5 sm:text-sm"
+              >
+                <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-black/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+                <Mail className="relative h-3.5 w-3.5 text-background transition-transform duration-300 group-hover:scale-110 sm:h-4 sm:w-4" />
+                <span className="relative">Contact Me</span>
+                <ArrowUpRight className="relative h-3.5 w-3.5 text-background/70 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-background sm:h-4 sm:w-4" />
+              </motion.a>
+            </Magnetic>
           </div>
         </Reveal>
       </motion.div>

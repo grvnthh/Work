@@ -272,6 +272,7 @@ export const addCanvasCmsItemsServer = createServerFn({ method: "POST" })
       const created: PortfolioCanvasProject = {
         id: raw.id || `item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         title: (raw.title || "Untitled Work").trim(),
+        category: raw.category?.trim() || undefined,
         description: (raw.description || "").trim(),
         year: (raw.year || new Date().getFullYear().toString()).trim(),
         mediaType,
@@ -297,6 +298,7 @@ export const updateCanvasCmsItemServer = createServerFn({ method: "POST" })
     (payload: {
       id: string;
       title?: string;
+      category?: string;
       description?: string;
       year?: string;
       externalUrl?: string;
@@ -319,6 +321,7 @@ export const updateCanvasCmsItemServer = createServerFn({ method: "POST" })
       store.addedItems[addedIndex] = {
         ...current,
         ...(data.title !== undefined ? { title: data.title.trim() || current.title } : {}),
+        ...(data.category !== undefined ? { category: data.category.trim() || undefined } : {}),
         ...(data.description !== undefined ? { description: data.description.trim() } : {}),
         ...(data.year !== undefined ? { year: data.year.trim() } : {}),
         ...(data.externalUrl !== undefined
@@ -341,6 +344,7 @@ export const updateCanvasCmsItemServer = createServerFn({ method: "POST" })
       store.overrides[data.id] = {
         ...prevOverride,
         ...(data.title !== undefined ? { title: data.title.trim() } : {}),
+        ...(data.category !== undefined ? { category: data.category.trim() || undefined } : {}),
         ...(data.description !== undefined ? { description: data.description.trim() } : {}),
         ...(data.year !== undefined ? { year: data.year.trim() } : {}),
         ...(data.externalUrl !== undefined

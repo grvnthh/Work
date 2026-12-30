@@ -7,54 +7,25 @@ export function Footer() {
         </div>
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs uppercase tracking-[0.2em] text-muted-foreground">
           <a
-            href="https://shop.grvnth.xyz"
+            href="https://wa.me/919549946123"
             target="_blank"
             rel="noopener noreferrer"
             className="py-1.5 transition-colors hover:text-foreground"
           >
-            Shop
+            WhatsApp
           </a>
           <a
-            href="https://instagram.com/_grvnth_"
+            href="https://line.me/ti/p/~grvnth"
             target="_blank"
             rel="noopener noreferrer"
             className="py-1.5 transition-colors hover:text-foreground"
           >
-            Instagram
+            LINE
           </a>
           <a
-            href="https://www.youtube.com/@grvnth"
-            target="_blank"
-            rel="noopener noreferrer"
+            href="mailto:work@grvnth.xyz"
             className="py-1.5 transition-colors hover:text-foreground"
           >
-            YouTube
-          </a>
-          <a
-            href="https://x.com/GRVNTH"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="py-1.5 transition-colors hover:text-foreground"
-          >
-            X
-          </a>
-          <a
-            href="https://www.fiverr.com/s/7j1aPx4"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="py-1.5 transition-colors hover:text-foreground"
-          >
-            Fiverr
-          </a>
-          <a
-            href="https://linkedin.com/in/granth-agrawal-8926a039a"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="py-1.5 transition-colors hover:text-foreground"
-          >
-            LinkedIn
-          </a>
-          <a href="mailto:work@grvnth.xyz" className="py-1.5 transition-colors hover:text-foreground">
             work@grvnth.xyz
           </a>
         </div>

@@ -10,11 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated.dashboard'
+import { Route as ApiDriveMediaRouteImport } from './routes/api/drive-media'
 import { Route as GuideHiringAYoutubeEditorRouteImport } from './routes/guide.hiring-a-youtube-editor'
+import { Route as GuideHiringAYoutubeThumbnailDesignerRouteImport } from './routes/guide.hiring-a-youtube-thumbnail-designer'
 import { Route as WorkSlugRouteImport } from './routes/work.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -22,13 +23,14 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -36,15 +38,21 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const ApiDriveMediaRoute = ApiDriveMediaRouteImport.update({
+  id: '/api/drive-media',
+  path: '/api/drive-media',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const GuideHiringAYoutubeEditorRoute =
   GuideHiringAYoutubeEditorRouteImport.update({
     id: '/guide/hiring-a-youtube-editor',
     path: '/guide/hiring-a-youtube-editor',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const GuideHiringAYoutubeThumbnailDesignerRoute =
+  GuideHiringAYoutubeThumbnailDesignerRouteImport.update({
+    id: '/guide/hiring-a-youtube-thumbnail-designer',
+    path: '/guide/hiring-a-youtube-thumbnail-designer',
     getParentRoute: () => rootRouteImport,
   } as any)
 const WorkSlugRoute = WorkSlugRouteImport.update({
@@ -56,27 +64,32 @@ const WorkSlugRoute = WorkSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/dashboard': typeof DashboardRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/api/drive-media': typeof ApiDriveMediaRoute
   '/guide/hiring-a-youtube-editor': typeof GuideHiringAYoutubeEditorRoute
+  '/guide/hiring-a-youtube-thumbnail-designer': typeof GuideHiringAYoutubeThumbnailDesignerRoute
   '/work/$slug': typeof WorkSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/dashboard': typeof DashboardRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/dashboard': typeof AuthenticatedDashboardRoute
+  '/api/drive-media': typeof ApiDriveMediaRoute
   '/guide/hiring-a-youtube-editor': typeof GuideHiringAYoutubeEditorRoute
+  '/guide/hiring-a-youtube-thumbnail-designer': typeof GuideHiringAYoutubeThumbnailDesignerRoute
   '/work/$slug': typeof WorkSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/dashboard': typeof DashboardRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/api/drive-media': typeof ApiDriveMediaRoute
   '/guide/hiring-a-youtube-editor': typeof GuideHiringAYoutubeEditorRoute
+  '/guide/hiring-a-youtube-thumbnail-designer': typeof GuideHiringAYoutubeThumbnailDesignerRoute
   '/work/$slug': typeof WorkSlugRoute
 }
 export interface FileRouteTypes {
@@ -84,35 +97,42 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
-    | '/sitemap.xml'
     | '/dashboard'
+    | '/sitemap.xml'
+    | '/api/drive-media'
     | '/guide/hiring-a-youtube-editor'
+    | '/guide/hiring-a-youtube-thumbnail-designer'
     | '/work/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
-    | '/sitemap.xml'
     | '/dashboard'
+    | '/sitemap.xml'
+    | '/api/drive-media'
     | '/guide/hiring-a-youtube-editor'
+    | '/guide/hiring-a-youtube-thumbnail-designer'
     | '/work/$slug'
   id:
     | '__root__'
     | '/'
-    | '/_authenticated'
     | '/auth'
+    | '/dashboard'
     | '/sitemap.xml'
-    | '/_authenticated/dashboard'
+    | '/api/drive-media'
     | '/guide/hiring-a-youtube-editor'
+    | '/guide/hiring-a-youtube-thumbnail-designer'
     | '/work/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  DashboardRoute: typeof DashboardRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiDriveMediaRoute: typeof ApiDriveMediaRoute
   GuideHiringAYoutubeEditorRoute: typeof GuideHiringAYoutubeEditorRoute
+  GuideHiringAYoutubeThumbnailDesignerRoute: typeof GuideHiringAYoutubeThumbnailDesignerRoute
   WorkSlugRoute: typeof WorkSlugRoute
 }
 
@@ -125,18 +145,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated': {
-      id: '/_authenticated'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -146,18 +166,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/api/drive-media': {
+      id: '/api/drive-media'
+      path: '/api/drive-media'
+      fullPath: '/api/drive-media'
+      preLoaderRoute: typeof ApiDriveMediaRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/guide/hiring-a-youtube-editor': {
       id: '/guide/hiring-a-youtube-editor'
       path: '/guide/hiring-a-youtube-editor'
       fullPath: '/guide/hiring-a-youtube-editor'
       preLoaderRoute: typeof GuideHiringAYoutubeEditorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide/hiring-a-youtube-thumbnail-designer': {
+      id: '/guide/hiring-a-youtube-thumbnail-designer'
+      path: '/guide/hiring-a-youtube-thumbnail-designer'
+      fullPath: '/guide/hiring-a-youtube-thumbnail-designer'
+      preLoaderRoute: typeof GuideHiringAYoutubeThumbnailDesignerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/work/$slug': {
@@ -170,23 +197,15 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AuthenticatedRouteRouteChildren {
-  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
-}
-
-const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
-}
-
-const AuthenticatedRouteRouteWithChildren =
-  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  DashboardRoute: DashboardRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiDriveMediaRoute: ApiDriveMediaRoute,
   GuideHiringAYoutubeEditorRoute: GuideHiringAYoutubeEditorRoute,
+  GuideHiringAYoutubeThumbnailDesignerRoute:
+    GuideHiringAYoutubeThumbnailDesignerRoute,
   WorkSlugRoute: WorkSlugRoute,
 }
 export const routeTree = rootRouteImport

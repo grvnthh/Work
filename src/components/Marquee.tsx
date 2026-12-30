@@ -1,12 +1,14 @@
 const items = [
-  "Graphic Design",
-  "Video Editing",
-  "Brand Identity",
-  "Motion Graphics",
-  "Social Media",
-  "Thumbnails",
-  "Reels & Shorts",
-  "Logo Design",
+  "YouTube Thumbnails",
+  "Gaming",
+  "Technology",
+  "Finance",
+  "Education",
+  "Commentary",
+  "Documentary",
+  "Vlogs",
+  "Entertainment",
+  "Visual Packaging",
 ];
 
 export function Marquee() {

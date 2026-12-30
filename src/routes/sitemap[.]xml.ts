@@ -3,15 +3,20 @@ import type {} from "@tanstack/react-start";
 import { getPublishedPortfolio } from "@/lib/portfolio.functions";
 import { routeTree } from "@/routeTree.gen";
 
-const BASE_URL = "https://grvnth.lovable.app";
+const BASE_URL = "https://grvnth.xyz";
 
 // Routes to exclude from the sitemap (non-indexable / utility routes).
-const EXCLUDE = new Set<string>(["/sitemap.xml", "/dashboard", "/auth"]);
+const EXCLUDE = new Set<string>([
+  "/sitemap.xml",
+  "/dashboard",
+  "/auth",
+  "/guide/hiring-a-youtube-editor",
+]);
 
 // Per-path priority/changefreq hints. Anything not listed uses defaults.
 const HINTS: Record<string, { changefreq: string; priority: string }> = {
   "/": { changefreq: "weekly", priority: "1.0" },
-  "/guide/hiring-a-youtube-editor": { changefreq: "monthly", priority: "0.8" },
+  "/guide/hiring-a-youtube-thumbnail-designer": { changefreq: "monthly", priority: "0.8" },
 };
 const DEFAULT_HINT = { changefreq: "weekly", priority: "0.8" };
 

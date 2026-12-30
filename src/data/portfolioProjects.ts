@@ -17,9 +17,7 @@ export const PDF_URL_REGEX = /\.pdf(?:[?#&]|$)/i;
 export function isVideoUrl(src?: string | null): boolean {
   if (!src) return false;
   return (
-    VIDEO_URL_REGEX.test(src) ||
-    src.startsWith("data:video/") ||
-    src.includes("mimeType=video")
+    VIDEO_URL_REGEX.test(src) || src.startsWith("data:video/") || src.includes("mimeType=video")
   );
 }
 
@@ -102,6 +100,7 @@ export interface CanvasExtraMediaItem {
 export interface PortfolioCanvasProjectInput {
   id?: string;
   title?: string;
+  category?: string;
   description?: string;
   year?: string;
   mediaType?: PortfolioMediaType;
@@ -118,6 +117,7 @@ export interface PortfolioCanvasProjectInput {
 export interface PortfolioCanvasProject {
   id: string;
   title: string;
+  category?: string;
   description: string;
   year?: string;
   mediaType: PortfolioMediaType;
@@ -147,6 +147,7 @@ export function expandCanvasProjects(projects: PortfolioCanvasProject[]): Portfo
         expanded.push({
           id: extra.id,
           title: extra.title || project.title,
+          category: project.category,
           description: project.description,
           year: project.year,
           mediaType: extra.mediaType,

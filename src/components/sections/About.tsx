@@ -27,11 +27,11 @@ export function About() {
         >
           <StaggerGroup stagger={0.12}>
             <StaggerItem className="block overflow-hidden pb-[0.2em] -mb-[0.2em]">
-              <span className="block">Visuals with intent.</span>
+              <span className="block">Frames built to</span>
             </StaggerItem>
             <StaggerItem className="block overflow-hidden pb-[0.2em] -mb-[0.2em]">
               <span className="block italic font-semibold text-muted-foreground">
-                Stories that linger.
+                earn the click.
               </span>
             </StaggerItem>
           </StaggerGroup>
@@ -41,9 +41,8 @@ export function About() {
           <StaggerGroup stagger={0.12} delay={0.1}>
             <StaggerItem>
               <p className="text-pretty text-lg leading-[1.7] tracking-[-0.005em] text-foreground/90 sm:text-xl">
-                Graphic Designer &amp; Video Editor with 2+ years of experience creating impactful
-                visual content for brands, businesses, startups, and creators — based in North
-                Lakhimpur, Assam, India.
+                I&apos;m Granth Agrawal — a dedicated YouTube Thumbnail Designer based in India with
+                2+ years of hands-on visual experience working with creators and teams worldwide.
               </p>
             </StaggerItem>
           </StaggerGroup>
@@ -52,16 +51,17 @@ export function About() {
             <div className="space-y-6">
               <StaggerItem>
                 <p className="text-pretty leading-[1.75] tracking-[-0.005em] text-muted-foreground">
-                  With 100+ completed projects across branding, social media design, motion
-                  graphics, marketing creatives, and video editing, I blend creativity, strategy,
-                  and storytelling to help brands stand out.
+                  Across 250+ completed projects and 100+ clients, my focus is simple: strong
+                  content packaging. Every thumbnail starts by understanding your audience and
+                  pairing concept with the video title so the viewer knows what is at stake in a
+                  fraction of a second.
                 </p>
               </StaggerItem>
               <StaggerItem>
                 <p className="text-pretty leading-[1.75] tracking-[-0.005em] text-muted-foreground">
-                  From social media creatives and branding to promotional videos and digital
-                  content, I focus on delivering impactful, modern, and memorable visual
-                  experiences.
+                  Rather than crowding a canvas with unnecessary effects, I rely on intentional
+                  composition, clear attention hierarchy, deliberate color and contrast, and visual
+                  storytelling that holds up in crowded mobile and home feeds.
                 </p>
               </StaggerItem>
             </div>

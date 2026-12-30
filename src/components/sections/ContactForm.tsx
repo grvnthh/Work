@@ -586,7 +586,7 @@ export function ContactForm() {
                 className={`${field} min-h-32 resize-y`}
                 value={form.message}
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
-                placeholder="Tell me about your project, timeline, and goals…"
+                placeholder="Share your video topic, working title, niche, raw photos/assets, or channel link…"
                 maxLength={2000}
               />
               {errors.message && <p className="mt-1 text-xs text-red-400">{errors.message}</p>}
@@ -667,7 +667,8 @@ export function ContactForm() {
                   Click to select or drop files here
                 </p>
                 <p className="mt-1 text-[0.7rem] text-muted-foreground/75">
-                  Images, 4K videos, audio, PDFs, or design archives — no file size or count limits
+                  Raw face shots, channel assets, reference frames, or briefs — no file size or
+                  count limits
                 </p>
               </div>
 
