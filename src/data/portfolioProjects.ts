@@ -82,7 +82,7 @@ export function getDefaultDimensionsForMediaType(mediaType: PortfolioMediaType):
 } {
   if (mediaType === "video") return { width: 270, height: 380 };
   if (mediaType === "pdf") return { width: 270, height: 360 };
-  return { width: 310, height: 310 };
+  return { width: 1920, height: 1080 };
 }
 
 export interface CanvasExtraMediaItem {

@@ -121,6 +121,47 @@ function CategoryField({
   );
 }
 
+function DimensionsFields({
+  width,
+  height,
+  onWidthChange,
+  onHeightChange,
+}: {
+  width: number;
+  height: number;
+  onWidthChange: (nextWidth: number) => void;
+  onHeightChange: (nextHeight: number) => void;
+}) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <div>
+        <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
+          Width
+        </label>
+        <input
+          type="number"
+          min={1}
+          value={width}
+          onChange={(e) => onWidthChange(Number(e.target.value) || 1920)}
+          className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
+          Height
+        </label>
+        <input
+          type="number"
+          min={1}
+          value={height}
+          onChange={(e) => onHeightChange(Number(e.target.value) || 1080)}
+          className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
+        />
+      </div>
+    </div>
+  );
+}
+
 function MakingNoteField({
   value,
   onChange,
@@ -218,8 +259,8 @@ export function PortfolioAdmin() {
   const [newMediaUrl, setNewMediaUrl] = useState("");
   const [newVideoUrl, setNewVideoUrl] = useState("");
   const [newExternalUrl, setNewExternalUrl] = useState("");
-  const [newWidth, setNewWidth] = useState(310);
-  const [newHeight, setNewHeight] = useState(310);
+  const [newWidth, setNewWidth] = useState(1920);
+  const [newHeight, setNewHeight] = useState(1080);
 
   // Edit Item Modal
   const [editingItem, setEditingItem] = useState<PortfolioCanvasProject | null>(null);
@@ -229,8 +270,8 @@ export function PortfolioAdmin() {
   const [editYear, setEditYear] = useState("");
   const [editMediaType, setEditMediaType] = useState<PortfolioMediaType>("image");
   const [editExternalUrl, setEditExternalUrl] = useState("");
-  const [editWidth, setEditWidth] = useState(310);
-  const [editHeight, setEditHeight] = useState(310);
+  const [editWidth, setEditWidth] = useState(1920);
+  const [editHeight, setEditHeight] = useState(1080);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const quickDropInputRef = useRef<HTMLInputElement>(null);
@@ -436,6 +477,8 @@ export function PortfolioAdmin() {
       setNewMediaUrl("");
       setNewVideoUrl("");
       setNewExternalUrl("");
+      setNewWidth(1920);
+      setNewHeight(1080);
       setIsAddModalOpen(true);
       void processModalSelectedFile(file, true);
     },
@@ -658,6 +701,9 @@ export function PortfolioAdmin() {
       setNewMediaUrl("");
       setNewVideoUrl("");
       setNewExternalUrl("");
+      setNewMediaType("image");
+      setNewWidth(1920);
+      setNewHeight(1080);
       await pushStoreToServer(localRes.store, true);
       await flushPendingCmsPush();
       toast.success(`Added "${newItem.title}" to Showcase!`);
@@ -676,8 +722,8 @@ export function PortfolioAdmin() {
     setEditYear(item.year || new Date().getFullYear().toString());
     setEditMediaType(resolveCanvasMediaType(item));
     setEditExternalUrl(item.externalUrl || "");
-    setEditWidth(item.width);
-    setEditHeight(item.height);
+    setEditWidth(item.width > 0 ? item.width : 1920);
+    setEditHeight(item.height > 0 ? item.height : 1080);
   };
 
   const handleSaveEdit = async (e: FormEvent) => {
@@ -968,7 +1014,12 @@ export function PortfolioAdmin() {
 
             <button
               type="button"
-              onClick={() => setIsAddModalOpen(true)}
+              onClick={() => {
+                setNewMediaType("image");
+                setNewWidth(1920);
+                setNewHeight(1080);
+                setIsAddModalOpen(true);
+              }}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-black transition-opacity hover:opacity-90 sm:px-3.5"
             >
               <Plus className="h-4 w-4" />
@@ -1555,6 +1606,13 @@ export function PortfolioAdmin() {
                 </div>
               </div>
 
+              <DimensionsFields
+                width={newWidth}
+                height={newHeight}
+                onWidthChange={setNewWidth}
+                onHeightChange={setNewHeight}
+              />
+
               <CategoryField value={newCategory} onChange={setNewCategory} />
 
               <MakingNoteField value={newDescription} onChange={setNewDescription} />
@@ -1566,6 +1624,9 @@ export function PortfolioAdmin() {
                     setIsAddModalOpen(false);
                     setNewCategory("");
                     setNewDescription("");
+                    setNewMediaType("image");
+                    setNewWidth(1920);
+                    setNewHeight(1080);
                   }}
                   className="min-h-[40px] rounded-xl border border-white/10 px-4 py-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
                 >
@@ -1639,30 +1700,12 @@ export function PortfolioAdmin() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
-                    Aspect Width
-                  </label>
-                  <input
-                    type="number"
-                    value={editWidth}
-                    onChange={(e) => setEditWidth(Number(e.target.value) || 310)}
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">
-                    Aspect Height
-                  </label>
-                  <input
-                    type="number"
-                    value={editHeight}
-                    onChange={(e) => setEditHeight(Number(e.target.value) || 310)}
-                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-base text-foreground focus:border-white/40 focus:outline-none sm:py-2 sm:text-xs"
-                  />
-                </div>
-              </div>
+              <DimensionsFields
+                width={editWidth}
+                height={editHeight}
+                onWidthChange={setEditWidth}
+                onHeightChange={setEditHeight}
+              />
 
               <div>
                 <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">

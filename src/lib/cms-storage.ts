@@ -570,14 +570,20 @@ function findDistinctRandomCanvasPosition(
 
     for (const tier of tiers) {
       const centerMinX = Math.max(140, CANVAS_DIMENSIONS.initialFocusX - width / 2 - tier.rx);
-      const centerMaxX = Math.min(
-        CANVAS_DIMENSIONS.width - width - 140,
-        CANVAS_DIMENSIONS.initialFocusX - width / 2 + tier.rx,
+      const centerMaxX = Math.max(
+        centerMinX,
+        Math.min(
+          CANVAS_DIMENSIONS.width - width - 140,
+          CANVAS_DIMENSIONS.initialFocusX - width / 2 + tier.rx,
+        ),
       );
       const centerMinY = Math.max(140, CANVAS_DIMENSIONS.initialFocusY - height / 2 - tier.ry);
-      const centerMaxY = Math.min(
-        CANVAS_DIMENSIONS.height - height - 140,
-        CANVAS_DIMENSIONS.initialFocusY - height / 2 + tier.ry,
+      const centerMaxY = Math.max(
+        centerMinY,
+        Math.min(
+          CANVAS_DIMENSIONS.height - height - 140,
+          CANVAS_DIMENSIONS.initialFocusY - height / 2 + tier.ry,
+        ),
       );
 
       for (let attempt = 0; attempt < tier.attempts; attempt += 1) {
@@ -598,14 +604,20 @@ function findDistinctRandomCanvasPosition(
 
     // Fallback inside central neighborhood so caller can nudge adjacent cards without exiling the item
     const fallbackMinX = Math.max(140, CANVAS_DIMENSIONS.initialFocusX - width / 2 - 520);
-    const fallbackMaxX = Math.min(
-      CANVAS_DIMENSIONS.width - width - 140,
-      CANVAS_DIMENSIONS.initialFocusX - width / 2 + 520,
+    const fallbackMaxX = Math.max(
+      fallbackMinX,
+      Math.min(
+        CANVAS_DIMENSIONS.width - width - 140,
+        CANVAS_DIMENSIONS.initialFocusX - width / 2 + 520,
+      ),
     );
     const fallbackMinY = Math.max(140, CANVAS_DIMENSIONS.initialFocusY - height / 2 - 360);
-    const fallbackMaxY = Math.min(
-      CANVAS_DIMENSIONS.height - height - 140,
-      CANVAS_DIMENSIONS.initialFocusY - height / 2 + 360,
+    const fallbackMaxY = Math.max(
+      fallbackMinY,
+      Math.min(
+        CANVAS_DIMENSIONS.height - height - 140,
+        CANVAS_DIMENSIONS.initialFocusY - height / 2 + 360,
+      ),
     );
     for (let attempt = 0; attempt < 120; attempt += 1) {
       const candidateX = Math.round(fallbackMinX + Math.random() * (fallbackMaxX - fallbackMinX));
@@ -1316,6 +1328,16 @@ async function measurePdfFileAspectDimensions(
   }
 }
 
+function resolveMeasuredImageDimensions(
+  naturalWidth: number,
+  naturalHeight: number,
+): { width: number; height: number } {
+  if (naturalWidth > 0 && naturalHeight > 0) {
+    return { width: Math.round(naturalWidth), height: Math.round(naturalHeight) };
+  }
+  return getDefaultDimensionsForMediaType("image");
+}
+
 /**
  * Measures natural aspect ratio of a File (image, video, or PDF) in the browser
  * and returns dimensions preserving 100% original aspect ratio.
@@ -1364,13 +1386,7 @@ export async function measureFileCanvasDimensions(
         const tempImg = new Image();
         tempImg.onload = () => {
           window.clearTimeout(timeout);
-          resolve(
-            computeAspectDimensions(
-              tempImg.naturalWidth || 1000,
-              tempImg.naturalHeight || 1000,
-              baseSize,
-            ),
-          );
+          resolve(resolveMeasuredImageDimensions(tempImg.naturalWidth, tempImg.naturalHeight));
         };
         tempImg.onerror = () => {
           window.clearTimeout(timeout);
@@ -1429,13 +1445,7 @@ export async function measureUrlCanvasDimensions(
       const tempImg = new Image();
       tempImg.onload = () => {
         window.clearTimeout(timeout);
-        resolve(
-          computeAspectDimensions(
-            tempImg.naturalWidth || 1000,
-            tempImg.naturalHeight || 1000,
-            baseSize,
-          ),
-        );
+        resolve(resolveMeasuredImageDimensions(tempImg.naturalWidth, tempImg.naturalHeight));
       };
       tempImg.onerror = () => {
         window.clearTimeout(timeout);
