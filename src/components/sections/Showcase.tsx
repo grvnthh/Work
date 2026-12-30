@@ -1,5 +1,13 @@
 import { ArrowUpRight, ExternalLink, X } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type SyntheticEvent,
+} from "react";
 import { isPdfSource, isVideoSource, MediaImage } from "@/components/MediaImage";
 import { Reveal } from "@/components/Reveal";
 import {
@@ -34,6 +42,120 @@ function isThumbnailItem(project: PortfolioCanvasProject): boolean {
   return false;
 }
 
+function resolveCardAspectRatio(width: number, height: number): string {
+  if (width > 0 && height > 0) {
+    if (Math.abs(width / height - 16 / 9) < 0.03) {
+      return "16 / 9";
+    }
+    return `${width} / ${height}`;
+  }
+  return "16 / 9";
+}
+
+const crispUrlCache = new Map<string, string>();
+const crispPending = new Map<string, Promise<string | null>>();
+const generatedCrispUrls = new Set<string>();
+
+function releaseCanvasOrBitmap(canvas: HTMLCanvasElement | null, bitmap: ImageBitmap): void {
+  if (canvas) {
+    canvas.width = 0;
+    canvas.height = 0;
+  } else {
+    bitmap.close();
+  }
+}
+
+async function buildCrispThumbnailUrl(
+  sourceUrl: string,
+  targetWidth: number,
+): Promise<string | null> {
+  if (typeof window === "undefined" || typeof createImageBitmap === "undefined") {
+    return null;
+  }
+  if (!sourceUrl || generatedCrispUrls.has(sourceUrl)) {
+    return null;
+  }
+
+  const cacheKey = `${sourceUrl}::${targetWidth}`;
+  const cached = crispUrlCache.get(cacheKey);
+  if (cached) return cached;
+
+  const inFlight = crispPending.get(cacheKey);
+  if (inFlight) return inFlight;
+
+  const task = (async () => {
+    try {
+      const isHttp = sourceUrl.startsWith("http://") || sourceUrl.startsWith("https://");
+      const res = await fetch(sourceUrl, { mode: isHttp ? "cors" : "same-origin" });
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      const bitmap = await createImageBitmap(blob);
+
+      if (bitmap.width <= targetWidth * 1.15 || bitmap.width <= 0 || bitmap.height <= 0) {
+        bitmap.close();
+        return null;
+      }
+
+      const ratio = bitmap.height / bitmap.width;
+      const targetHeight = Math.max(1, Math.round(targetWidth * ratio));
+      let currentCanvas: HTMLCanvasElement | null = null;
+      let curW = bitmap.width;
+
+      // Progressive <=2x halving avoids single-pass GPU bilinear grain on 1920x1080 thumbnails
+      while (curW * 0.5 >= targetWidth) {
+        const nextW = Math.max(targetWidth, Math.floor(curW * 0.5));
+        const nextH = Math.max(1, Math.round(nextW * ratio));
+        const stepCanvas = document.createElement("canvas");
+        stepCanvas.width = nextW;
+        stepCanvas.height = nextH;
+        const stepCtx = stepCanvas.getContext("2d");
+        if (!stepCtx) {
+          releaseCanvasOrBitmap(currentCanvas, bitmap);
+          return null;
+        }
+        stepCtx.imageSmoothingEnabled = true;
+        stepCtx.imageSmoothingQuality = "high";
+        stepCtx.drawImage(currentCanvas ?? bitmap, 0, 0, nextW, nextH);
+        releaseCanvasOrBitmap(currentCanvas, bitmap);
+        currentCanvas = stepCanvas;
+        curW = nextW;
+      }
+
+      const finalCanvas = document.createElement("canvas");
+      finalCanvas.width = targetWidth;
+      finalCanvas.height = targetHeight;
+      const finalCtx = finalCanvas.getContext("2d");
+      if (!finalCtx) {
+        releaseCanvasOrBitmap(currentCanvas, bitmap);
+        return null;
+      }
+      finalCtx.imageSmoothingEnabled = true;
+      finalCtx.imageSmoothingQuality = "high";
+      finalCtx.drawImage(currentCanvas ?? bitmap, 0, 0, targetWidth, targetHeight);
+      releaseCanvasOrBitmap(currentCanvas, bitmap);
+
+      const outBlob = await new Promise<Blob | null>((resolve) => {
+        finalCanvas.toBlob(resolve, "image/png");
+      });
+      finalCanvas.width = 0;
+      finalCanvas.height = 0;
+      if (!outBlob) return null;
+
+      const outUrl = URL.createObjectURL(outBlob);
+      generatedCrispUrls.add(outUrl);
+      crispUrlCache.set(cacheKey, outUrl);
+      return outUrl;
+    } catch {
+      return null;
+    } finally {
+      crispPending.delete(cacheKey);
+    }
+  })();
+
+  crispPending.set(cacheKey, task);
+  return task;
+}
+
 interface ShowcaseItemCardProps {
   project: PortfolioCanvasProject;
   onOpenImage: (project: PortfolioCanvasProject) => void;
@@ -44,27 +166,58 @@ const ShowcaseItemCard = memo(
     const defaults = getDefaultDimensionsForMediaType(resolveCanvasMediaType(project));
     const safeWidth = project.width > 0 ? project.width : defaults.width;
     const safeHeight = project.height > 0 ? project.height : defaults.height;
+    const aspectRatio = resolveCardAspectRatio(safeWidth, safeHeight);
+    const [crispSrc, setCrispSrc] = useState<string | null>(null);
+    const activeProjectSrcRef = useRef(project.imageUrl);
+
+    useEffect(() => {
+      activeProjectSrcRef.current = project.imageUrl;
+      setCrispSrc(null);
+    }, [project.imageUrl]);
+
+    const handleImageLoad = useCallback(
+      (event: SyntheticEvent<HTMLImageElement>) => {
+        const img = event.currentTarget;
+        const resolvedUrl = img.currentSrc || img.src;
+        if (!resolvedUrl || generatedCrispUrls.has(resolvedUrl)) return;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const cssWidth = img.clientWidth || 384;
+        const targetWidth = Math.min(
+          img.naturalWidth,
+          Math.max(768, Math.round(cssWidth * Math.max(2, dpr))),
+          1280,
+        );
+        if (img.naturalWidth <= targetWidth * 1.15) return;
+
+        const sourceForThisCard = project.imageUrl;
+        void buildCrispThumbnailUrl(resolvedUrl, targetWidth).then((downsampledUrl) => {
+          if (downsampledUrl && activeProjectSrcRef.current === sourceForThisCard) {
+            setCrispSrc(downsampledUrl);
+          }
+        });
+      },
+      [project.imageUrl],
+    );
 
     return (
       <article
-        style={{
-          transform: "translateZ(0)",
-          backfaceVisibility: "hidden",
-        }}
         onClick={() => onOpenImage(project)}
-        className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 transition-colors duration-200 hover:border-white/25"
+        className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 transition-colors duration-200 hover:border-white/30"
       >
         <div
           style={{
-            aspectRatio: `${safeWidth} / ${safeHeight}`,
+            aspectRatio,
           }}
           className="relative w-full overflow-hidden bg-neutral-950"
         >
           <MediaImage
-            src={project.imageUrl}
+            src={crispSrc || project.imageUrl}
             alt={project.title || "YouTube thumbnail design by Granth Agrawal"}
-            maxRenderDimension={960}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
+            loading="eager"
+            decoding="sync"
+            onLoad={handleImageLoad}
+            className="block h-full w-full object-cover"
           />
 
           {(project.title?.trim() || project.category?.trim()) && (
@@ -173,7 +326,7 @@ function ThumbnailPreviewModal({
           <MediaImage
             src={project.imageUrl}
             alt={project.title || "YouTube thumbnail preview"}
-            maxRenderDimension={1600}
+            decoding="sync"
             className="max-h-[68vh] w-auto max-w-full rounded-2xl border border-white/10 bg-black object-contain"
           />
         </div>
