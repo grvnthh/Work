@@ -67,23 +67,20 @@ const ShowcaseItemCard = memo(
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
           />
 
-          {project.category?.trim() && (
-            <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex items-start">
-              <span className="max-w-full truncate rounded-full border border-white/20 bg-black/75 px-2.5 py-1 font-mono text-[0.58rem] uppercase tracking-[0.2em] text-white/95 backdrop-blur-md">
-                {project.category.trim()}
-              </span>
-            </div>
-          )}
-
-          {project.title?.trim() && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent p-3.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:p-4">
-              <p
-                className={`line-clamp-1 font-display text-sm font-semibold tracking-tight text-white ${
-                  project.externalUrl ? "pr-12" : ""
-                }`}
-              >
-                {project.title}
-              </p>
+          {(project.title?.trim() || project.category?.trim()) && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-3.5 opacity-0 transition-opacity duration-300 group-hover:opacity-100 sm:p-4">
+              <div className={project.externalUrl ? "pr-12" : ""}>
+                {project.category?.trim() && (
+                  <span className="mb-1.5 inline-flex max-w-full truncate rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 font-mono text-[0.58rem] uppercase tracking-[0.2em] text-white/95 backdrop-blur-md">
+                    {project.category.trim()}
+                  </span>
+                )}
+                {project.title?.trim() && (
+                  <p className="line-clamp-1 font-display text-sm font-semibold tracking-tight text-white">
+                    {project.title}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 

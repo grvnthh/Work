@@ -1337,19 +1337,6 @@ export function PortfolioAdmin() {
                         )}
                       </button>
                     )}
-
-                    {/* Category Overlay Pill */}
-                    {project.category?.trim() && (
-                      <div
-                        className={`pointer-events-none absolute bottom-2.5 left-2.5 z-10 flex items-end ${
-                          isVid || isPdf ? "right-28" : "right-2.5"
-                        }`}
-                      >
-                        <span className="max-w-full truncate rounded-md border border-white/15 bg-black/75 px-2 py-0.5 font-mono text-[0.6rem] uppercase tracking-[0.16em] text-white/95 backdrop-blur-md">
-                          {project.category.trim()}
-                        </span>
-                      </div>
-                    )}
                   </div>
 
                   {/* Card Footer */}
@@ -1358,7 +1345,12 @@ export function PortfolioAdmin() {
                       <h3 className="line-clamp-1 font-display text-sm font-semibold text-foreground">
                         {project.title}
                       </h3>
-                      <div className="mt-1 flex items-center gap-1.5 text-[0.68rem] text-muted-foreground">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.68rem] text-muted-foreground">
+                        {project.category?.trim() && (
+                          <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[0.65rem] font-medium text-foreground/85">
+                            {project.category.trim()}
+                          </span>
+                        )}
                         <span>{project.year || "2026"}</span>
                         <span>·</span>
                         <span>
