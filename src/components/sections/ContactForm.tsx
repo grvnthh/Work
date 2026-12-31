@@ -2,7 +2,16 @@ import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 
-const budgets = ["< ₹10k", "₹10k – ₹50k", "₹50k – ₹1L", "₹1L+", "Let's discuss"];
+const CUSTOM_BUDGET_OPTION = "Custom amount";
+const budgets = ["$10 – $20", "$25 – $50", CUSTOM_BUDGET_OPTION, "Let's discuss"];
+
+function formatSelectedBudget(budget: string, customBudget: string): string {
+  if (budget !== CUSTOM_BUDGET_OPTION) return budget;
+  const trimmed = customBudget.trim();
+  if (!trimmed) return "Custom amount (USD)";
+  const withDollar = trimmed.startsWith("$") ? trimmed : `$${trimmed}`;
+  return /\busd\b/i.test(withDollar) ? withDollar : `${withDollar} USD`;
+}
 
 const RECIPIENT = "work@grvnth.xyz";
 const WHATSAPP = "919549946123";
@@ -264,7 +273,13 @@ async function uploadSingleAttachment(
 }
 
 export function ContactForm() {
-  const [form, setForm] = useState({ name: "", email: "", budget: budgets[1], message: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    budget: budgets[0],
+    customBudget: "",
+    message: "",
+  });
   const [method, setMethod] = useState<Method>("whatsapp");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
@@ -371,6 +386,9 @@ export function ContactForm() {
     if (!form.name.trim()) e.name = "Please enter your name";
     else if (form.name.length > 100) e.name = "Name too long";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Enter a valid email";
+    if (form.budget === CUSTOM_BUDGET_OPTION && !form.customBudget.trim()) {
+      e.customBudget = "Please enter your custom budget amount in USD";
+    }
     if (!form.message.trim()) e.message = "Tell me a bit about the project";
     else if (form.message.length > 2000) e.message = "Message too long";
 
@@ -404,11 +422,12 @@ export function ContactForm() {
       // 2. Collect resolved URLs
       const readyAttachments = attachments.filter((a) => a.url);
 
+      const resolvedBudget = formatSelectedBudget(form.budget, form.customBudget);
       const subject = `New project enquiry from ${form.name}`;
       const lines = [
         `Name: ${form.name}`,
         `Email: ${form.email}`,
-        `Budget: ${form.budget}`,
+        `Budget: ${resolvedBudget}`,
         "",
         "Message:",
         form.message,
@@ -494,7 +513,13 @@ export function ContactForm() {
               onClick={() => {
                 setSent(false);
                 setSubmittedUrl(null);
-                setForm({ name: "", email: "", budget: budgets[1], message: "" });
+                setForm({
+                  name: "",
+                  email: "",
+                  budget: budgets[0],
+                  customBudget: "",
+                  message: "",
+                });
                 setAttachments([]);
                 setErrors({});
               }}
@@ -553,14 +578,23 @@ export function ContactForm() {
 
             <div>
               <label className="mb-2 block text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">
-                Budget
+                Budget (USD)
               </label>
               <div className="flex flex-wrap gap-2">
                 {budgets.map((b) => (
                   <button
                     type="button"
                     key={b}
-                    onClick={() => setForm({ ...form, budget: b })}
+                    onClick={() => {
+                      setForm({ ...form, budget: b });
+                      if (b !== CUSTOM_BUDGET_OPTION && errors.customBudget) {
+                        setErrors((prev) => {
+                          const next = { ...prev };
+                          delete next.customBudget;
+                          return next;
+                        });
+                      }
+                    }}
                     className={`min-h-[40px] rounded-full border px-4 py-2 text-xs tracking-wide transition ${
                       form.budget === b
                         ? "border-white/40 bg-white/[0.08] text-foreground"
@@ -571,6 +605,42 @@ export function ContactForm() {
                   </button>
                 ))}
               </div>
+              {form.budget === CUSTOM_BUDGET_OPTION && (
+                <div className="mt-3">
+                  <div className="relative flex items-center">
+                    <span className="pointer-events-none absolute left-4 text-sm text-muted-foreground">
+                      $
+                    </span>
+                    <input
+                      id="cf-custom-budget"
+                      name="customBudget"
+                      type="text"
+                      inputMode="decimal"
+                      aria-label="Custom budget amount in USD"
+                      value={form.customBudget}
+                      onChange={(e) => {
+                        setForm({ ...form, customBudget: e.target.value });
+                        if (errors.customBudget) {
+                          setErrors((prev) => {
+                            const next = { ...prev };
+                            delete next.customBudget;
+                            return next;
+                          });
+                        }
+                      }}
+                      placeholder="Enter amount (e.g. 75 or 150/month)"
+                      maxLength={80}
+                      className={`${field} pl-8 pr-14`}
+                    />
+                    <span className="pointer-events-none absolute right-4 font-mono text-[0.65rem] uppercase tracking-[0.2em] text-muted-foreground">
+                      USD
+                    </span>
+                  </div>
+                  {errors.customBudget && (
+                    <p className="mt-1 text-xs text-red-400">{errors.customBudget}</p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div>

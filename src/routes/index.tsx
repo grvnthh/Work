@@ -124,7 +124,7 @@ export const Route = createFileRoute("/")({
                 founder: { "@id": `${origin}/#granth-agrawal` },
                 email: "work@grvnth.xyz",
                 telephone: "+91-9549946123",
-                priceRange: "₹10,000 - ₹1,00,000+",
+                priceRange: "$10 - $50+ USD",
                 areaServed: "Worldwide",
                 address: {
                   "@type": "PostalAddress",
@@ -193,7 +193,7 @@ export const Route = createFileRoute("/")({
                     name: "What budgets are available for YouTube thumbnail design?",
                     acceptedAnswer: {
                       "@type": "Answer",
-                      text: "Project budgets are structured cleanly into tiers (< ₹10k, ₹10k–₹50k, ₹50k–₹1L, ₹1L+, or ongoing custom retainers) to support both individual uploads and recurring channel schedules.",
+                      text: "Project budgets are structured in USD tiers ($10–$20, $25–$50, Custom amount, or Let's discuss) to support both individual thumbnails and recurring channel schedules.",
                     },
                   },
                 ],
